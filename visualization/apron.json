@@ -1,0 +1,140 @@
+{
+  "configById": {
+    "3D!tug": {
+      "cameraState": {
+        "distance": 13,
+        "perspective": true,
+        "phi": 58,
+        "thetaOffset": 90,
+        "targetOffset": [
+          4,
+          0,
+          0
+        ]
+      },
+      "followTf": "tug_lidar",
+      "topics": {
+        "/tug/lidar/points": {
+          "visible": true,
+          "pointSize": 4,
+          "colorMode": "colormap",
+          "colorField": "z",
+          "colorMap": "turbo"
+        },
+        "/tug/sim/scene": {
+          "visible": false
+        }
+      }
+    },
+    "Plot!angle": {
+      "title": "轮角 · 真值与估计 (°)",
+      "paths": [
+        {
+          "value": "/tug/audit/comparison.vector.x",
+          "enabled": true,
+          "timestampMethod": "headerStamp",
+          "label": "真值",
+          "color": "#18baba"
+        },
+        {
+          "value": "/tug/audit/comparison.vector.y",
+          "enabled": true,
+          "timestampMethod": "headerStamp",
+          "label": "相机确认角",
+          "color": "#ff9933"
+        },
+        {
+          "value": "/tug/perception/estimate.angle_deg",
+          "label": "原始雷达",
+          "enabled": true,
+          "timestampMethod": "headerStamp",
+          "color": "#ab83eb"
+        }
+      ],
+      "xAxisVal": "timestamp",
+      "followingViewWidth": 18,
+      "showLegend": true
+    },
+    "3D!apron": {
+      "cameraState": {
+        "distance": 54,
+        "perspective": true,
+        "phi": 62,
+        "thetaOffset": 50,
+        "targetOffset": [
+          13,
+          0,
+          2
+        ]
+      },
+      "followTf": "tug_lidar",
+      "topics": {
+        "/tug/sim/scene": {
+          "visible": true
+        }
+      }
+    },
+    "Image!camera": {
+      "cameraTopic": "/tug/camera/recognition",
+      "imageMode": {
+        "imageTopic": "/tug/camera/recognition"
+      }
+    },
+    "Image!scene": {
+      "cameraTopic": "/tug/camera/overview",
+      "imageMode": {
+        "imageTopic": "/tug/camera/overview"
+      }
+    },
+    "Plot!error": {
+      "title": "有符号角误差 (°)",
+      "xAxisVal": "timestamp",
+      "followingViewWidth": 18,
+      "paths": [
+        {
+          "value": "/tug/audit/comparison.vector.z",
+          "label": "确认角减真值",
+          "enabled": true,
+          "timestampMethod": "headerStamp",
+          "color": "#ff7955"
+        }
+      ]
+    },
+    "RawMessages!result": {
+      "topicPath": "/tug/audit/comparison"
+    }
+  },
+  "layout": {
+    "direction": "column",
+    "first": {
+      "direction": "column",
+      "first": {
+        "direction": "row",
+        "first": "3D!apron",
+        "second": "Image!scene",
+        "splitPercentage": 50
+      },
+      "second": {
+        "direction": "row",
+        "first": "3D!tug",
+        "second": "Image!camera",
+        "splitPercentage": 50
+      },
+      "splitPercentage": 50
+    },
+    "second": {
+      "direction": "row",
+      "first": "Plot!angle",
+      "second": {
+        "direction": "row",
+        "first": "Plot!error",
+        "second": "RawMessages!result",
+        "splitPercentage": 57
+      },
+      "splitPercentage": 47
+    },
+    "splitPercentage": 68
+  },
+  "globalVariables": {},
+  "userNodes": {}
+}

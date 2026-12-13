@@ -9,6 +9,7 @@ from rclpy.clock import Clock, ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from geometry_msgs.msg import PointStamped
 from sensor_msgs.msg import PointCloud2
 from std_msgs.msg import Header
 from tug_interfaces.msg import SimulationTruth, WheelEstimate
@@ -52,6 +53,7 @@ class WheelPerception(Node):
             min_range=param("min_range_m", 0.60),
             max_range=param("max_range_m", 10.65),
             half_fov_deg=param("half_fov_deg", 75.0),
+            axle_exclusion_m=param("axle_exclusion_m", 0.0),
             min_height=param("ground_margin_m", 0.11),
             cluster_radius=param("cluster_radius_m", 0.145),
             residual_limit=param("fit_residual_limit_m", 0.025),
@@ -76,10 +78,11 @@ class WheelPerception(Node):
         self.fresh_at = None
         self.latest = WheelEstimate(state=WheelEstimate.WAITING, angle_deg=math.nan,
                                     residual_m=math.nan)
+        self.center = self.create_publisher(PointStamped, "/tug/perception/center", 10)
         self.output = self.create_publisher(WheelEstimate, "/tug/perception/estimate", 30)
         self.health = self.create_publisher(WheelEstimate, "/tug/perception/health", 30)
         self.create_subscription(PointCloud2, param("input_topic", "/tug/lidar/points"),
-                                 self.on_cloud, qos_profile_sensor_data)
+                                 self.on_cloud, 10 if param("reliable_cloud", False) else qos_profile_sensor_data)
         self.create_timer(0.025, self.on_health, clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     def on_cloud(self, cloud):
@@ -104,6 +107,11 @@ class WheelPerception(Node):
             if result.angle is not None:
                 report.state = report.VALID
                 report.angle_deg = result.angle
+                if not self.config.lidar_pitch_deg and not self.config.lidar_yaw_deg:
+                    point = PointStamped(header=cloud.header)
+                    point.point.x, point.point.y = result.center
+                    point.point.z = self.config.shape.radius - self.config.lidar_height
+                    self.center.publish(point)
                 if self.limit:
                     absolute = abs(result.angle)
                     report.alarm = (report.ALARM_LIMIT if absolute >= self.limit else

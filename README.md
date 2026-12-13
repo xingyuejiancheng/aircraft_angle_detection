@@ -4,7 +4,10 @@ ROS 2 Jazzy 感知节点从三维点云估计前起落架轮轴法线角。当�
 
 ## Foxglove 实时可视化
 
-执行 `make visual`，在 Foxglove 使用 Rosbridge 连接 `ws://127.0.0.1:9090`。首次构建、导入布局及切换 Gazebo 见[可视化说明](visualization/README.md)。
+执行 `make visual`，在 Foxglove 使用 Rosbridge 连接 `ws://127.0.0.1:9090`。首次构建、导入布局及切换 Gazebo 见[可视化说明](visualization/README.md)。 机坪验收用 `make apron-audit`，录制回放用 `make demo-record`，训练复现用 `make train-wheel`。
+
+评审时参见[机坪联合仿真审查记录](docs/apron-review.md)和[训练数据说明](training/README.md)。
+
 ## 从源码验收
 
 ```bash

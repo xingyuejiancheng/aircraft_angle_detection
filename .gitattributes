@@ -1,0 +1,3 @@
+reports/apron/*.json linguist-generated=true
+visualization/apron/wheel.json linguist-generated=true
+training/fixture/*.png binary

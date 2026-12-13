@@ -4,7 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from itertools import combinations
 import math
-from statistics import fmean
+from statistics import fmean, median
 from .geometry import WheelShape, wheel_centers, wrap_angle
 
 
@@ -13,6 +13,7 @@ class Estimate:
     angle: float | None
     residual: float
     clusters: int
+    center: tuple | None = None
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,7 @@ class Config:
     min_height: float = 0.11
     cluster_radius: float = 0.145
     residual_limit: float = 0.025
+    axle_exclusion_m: float = 0.0
 
 
 def connected(points, radius):
@@ -47,12 +49,22 @@ def connected(points, radius):
             cell_x, cell_y = math.floor(x / radius), math.floor(y / radius)
             for nx in range(cell_x - 1, cell_x + 2):
                 for ny in range(cell_y - 1, cell_y + 2):
-                    for other in cells.get((nx, ny), ()):
-                        if other in unseen:
-                            ox, oy, _ = points[other]
-                            if (x - ox) ** 2 + (y - oy) ** 2 <= radius_squared:
-                                unseen.remove(other)
-                                queue.append(other)
+                    bucket = cells.get((nx, ny))
+                    if not bucket:
+                        continue
+                    # Remove discovered returns immediately. A nearby van can put
+                    # hundreds of samples into each XY bucket.
+                    remaining = []
+                    for other in bucket:
+                        if other not in unseen:
+                            continue
+                        ox, oy, _ = points[other]
+                        if (x - ox) ** 2 + (y - oy) ** 2 <= radius_squared:
+                            unseen.remove(other)
+                            queue.append(other)
+                        else:
+                            remaining.append(other)
+                    cells[nx, ny] = remaining
         yield component
 
 
@@ -83,7 +95,7 @@ def fit_pair(first, second, config):
     yaw_guess = math.atan2(ax - bx, by - ay)
     range_to_pair = math.hypot(mx, my)
     if range_to_pair < 1e-9:
-        return 0.0, math.inf
+        return 0.0, math.inf, (mx, my)
     unit_x, unit_y = mx / range_to_pair, my / range_to_pair
 
     def residuals(x, y, yaw):
@@ -136,9 +148,30 @@ def fit_pair(first, second, config):
         if best is None or candidate < best:
             best = candidate
     _, pose = best
+    # A nearly frontal view has little sidewall support. Both front treads
+    # satisfy x*cos(a)+y*sin(a)+sqrt(r²-(z-r)²) = constant. Balance both
+    # wheels equally and ignore their outer edges to avoid axle/hub returns.
+    if abs(pose[2]) < math.radians(12) and abs(my) < .2 * mx:
+        x, y, a = pose
+        for _ in range(3):
+            offsets = []
+            for (cx, cy), group in zip(wheel_centers(x,y,a,shape.track),(left,right)):
+                depths = []
+                for px,py,z in group:
+                    v = -(px-cx)*math.sin(a)+(py-cy)*math.cos(a)
+                    radial = shape.radius**2 - (z-shape.radius)**2
+                    if abs(v)<shape.half_width*.78 and radial > (.35*shape.radius)**2:
+                        depths.append((px-x)*math.cos(a)+(py-y)*math.sin(a)+math.sqrt(radial))
+                if len(depths)>=4:
+                    offsets.append(median(depths))
+            if len(offsets)!=2:
+                break
+            a += math.atan2(offsets[0]-offsets[1],shape.track)
+        if abs(a-pose[2]) < math.radians(4):
+            pose = (x,y,a)
     errors = sorted(residuals(*pose))
     residual = errors[math.ceil(len(errors) * 0.85) - 1]
-    return wrap_angle(math.degrees(pose[2])), residual
+    return wrap_angle(math.degrees(pose[2])), residual, pose[:2]
 
 
 def estimate(points, config=Config()):
@@ -149,6 +182,8 @@ def estimate(points, config=Config()):
     for lx, ly, lz in points:
         x, z = cp * lx + sp * lz, -sp * lx + cp * lz + config.lidar_height
         x, y = cy * x - sy * ly, sy * x + cy * ly
+        if abs(z - config.shape.radius) < config.axle_exclusion_m:
+            continue
         if (config.min_height <= z <= 2 * config.shape.radius + 0.09
                 and config.min_range <= math.hypot(x, y) <= config.max_range
                 and abs(math.degrees(math.atan2(y, x))) <= config.half_fov_deg):
@@ -160,15 +195,15 @@ def estimate(points, config=Config()):
         if error <= 0.32:
             pairs.append((error, first, second))
     fits = sorted(
-        (residual, angle)
+        (residual, angle, center)
         for _, first, second in sorted(pairs, key=lambda pair: pair[0])[:4]
-        for angle, residual in (fit_pair(first, second, config),)
+        for angle, residual, center in (fit_pair(first, second, config),)
     )
     if not fits:
         return Estimate(None, math.nan, len(candidates))
-    residual, angle = fits[0]
+    residual, angle, center = fits[0]
     ambiguous = (len(fits) > 1 and fits[1][0] - residual < 0.008
                  and abs(wrap_angle(fits[1][1] - angle)) > 5)
     if residual > config.residual_limit or ambiguous:
         angle = None
-    return Estimate(angle, residual, len(candidates))
+    return Estimate(angle, residual, len(candidates), center if angle is not None else None)

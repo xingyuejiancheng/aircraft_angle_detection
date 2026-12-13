@@ -67,19 +67,22 @@ services:
     restart: unless-stopped
 
   visual:
+    shm_size: 512m
     profiles: [visual]
-    image: aircraft-tug-visual:rosbridge
+    image: aircraft-tug-visual:apron
     build:
       context: .
       dockerfile: visualization/Dockerfile
       args:
         MIRROR: ${TUG_MIRROR:-}
-    command: ["ros2", "launch", "/visual/visual.launch.py", "mode:=${VIS_MODE:-cpu}"]
+    command: ["ros2", "launch", "/visual/visual.launch.py", "mode:=${VIS_MODE:-apron}"]
     volumes:
       - ./visualization:/visual:ro
     ports:
       - "127.0.0.1:9090:9090"
     environment:
+      SCENE_SEED: ${SCENE_SEED:-241}
+      SLEW_DEG_S: ${SLEW_DEG_S:-8}
       ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
