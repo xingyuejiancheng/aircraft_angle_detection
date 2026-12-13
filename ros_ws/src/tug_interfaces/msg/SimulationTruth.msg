@@ -1,0 +1,10 @@
+uint8 VISIBLE=0
+uint8 OCCLUDED=1
+uint8 NO_TARGET=2
+uint8 FROZEN=3
+uint8 DROPOUT=4
+std_msgs/Header header
+string scenario
+uint8 expectation
+float32 wheel_angle_deg
+bool terminal

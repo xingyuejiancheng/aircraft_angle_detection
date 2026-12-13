@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+set -e
+exec python3 "$(dirname "$(realpath "$0")")/deploy/tugctl.py" "$@"

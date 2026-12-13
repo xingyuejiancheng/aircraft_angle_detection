@@ -1,0 +1,5 @@
+{
+  "passed": true,
+  "gazebo_valid_frames": 10,
+  "max_abs_error_deg": 0.31455421447753906
+}

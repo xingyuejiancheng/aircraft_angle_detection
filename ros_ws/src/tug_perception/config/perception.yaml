@@ -1,0 +1,23 @@
+wheel_perception:
+  ros__parameters:
+    # Sample geometry. Measure the approved installation before connecting a sensor.
+    input_topic: /livox/lidar
+    lidar_frame: livox_frame
+    lidar_height_m: 0.49
+    lidar_pitch_deg: 0.0
+    lidar_yaw_deg: 0.0
+    wheel_track_m: 0.85
+    wheel_radius_m: 0.33
+    wheel_width_m: 0.22
+    min_range_m: 0.60
+    max_range_m: 10.65
+    half_fov_deg: 75.0
+    ground_margin_m: 0.11
+    cluster_radius_m: 0.145
+    fit_residual_limit_m: 0.025
+    max_points: 40000
+    source_timeout_ms: 300
+    source_max_age_ms: 500
+    future_tolerance_ms: 30
+    warning_deg: 0.0
+    limit_deg: 0.0

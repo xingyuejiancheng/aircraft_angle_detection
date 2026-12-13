@@ -1,0 +1,145 @@
+{
+  "checks": {
+    "expected_frames": true,
+    "faults": true,
+    "no_duplicate_estimates": true,
+    "occlusion_and_no_target": true,
+    "visible_geometry": true
+  },
+  "faults": {
+    "dropout": {
+      "angle_invalid": true,
+      "first_missing_to_stale_ms": 225.01,
+      "last_source_to_stale_ms": 325.075
+    },
+    "frozen": {
+      "angle_invalid": true,
+      "first_missing_to_stale_ms": 225.084,
+      "last_source_to_stale_ms": 325.103
+    }
+  },
+  "passed": true,
+  "scenarios": {
+    "dropout": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 12,
+      "max_error_deg": null,
+      "missing": 0,
+      "p95_error_deg": null,
+      "p95_processing_ms": null,
+      "valid": 0
+    },
+    "empty": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 12,
+      "max_error_deg": null,
+      "missing": 0,
+      "p95_error_deg": null,
+      "p95_processing_ms": 0.355,
+      "valid": 0
+    },
+    "far": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 12,
+      "max_error_deg": 0.2950325012207031,
+      "missing": 0,
+      "p95_error_deg": 0.295,
+      "p95_processing_ms": 5.541,
+      "valid": 12
+    },
+    "frozen": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 12,
+      "max_error_deg": null,
+      "missing": 0,
+      "p95_error_deg": null,
+      "p95_processing_ms": null,
+      "valid": 0
+    },
+    "left": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 12,
+      "max_error_deg": 0.24474334716796875,
+      "missing": 0,
+      "p95_error_deg": 0.245,
+      "p95_processing_ms": 12.502,
+      "valid": 12
+    },
+    "middle": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 12,
+      "max_error_deg": 0.37029850482940674,
+      "missing": 0,
+      "p95_error_deg": 0.37,
+      "p95_processing_ms": 12.309,
+      "valid": 12
+    },
+    "near": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 12,
+      "max_error_deg": 0.27685546875,
+      "missing": 0,
+      "p95_error_deg": 0.277,
+      "p95_processing_ms": 37.794,
+      "valid": 12
+    },
+    "occluded": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 12,
+      "max_error_deg": null,
+      "missing": 0,
+      "p95_error_deg": null,
+      "p95_processing_ms": 2.321,
+      "valid": 0
+    },
+    "reacquired": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 12,
+      "max_error_deg": 0.4594383239746094,
+      "missing": 0,
+      "p95_error_deg": 0.459,
+      "p95_processing_ms": 14.563,
+      "valid": 12
+    },
+    "recovery": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 12,
+      "max_error_deg": 0.3047752380371094,
+      "missing": 0,
+      "p95_error_deg": 0.305,
+      "p95_processing_ms": 11.312,
+      "valid": 12
+    },
+    "right": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 12,
+      "max_error_deg": 0.293365478515625,
+      "missing": 0,
+      "p95_error_deg": 0.293,
+      "p95_processing_ms": 12.05,
+      "valid": 12
+    },
+    "towbar": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 12,
+      "max_error_deg": 0.30975341796875,
+      "missing": 0,
+      "p95_error_deg": 0.31,
+      "p95_processing_ms": 18.813,
+      "valid": 12
+    }
+  },
+  "suite": "dynamic"
+}

@@ -1,0 +1,103 @@
+{
+  "checks": {
+    "expected_grid": true,
+    "no_dropped_or_duplicate_estimates": true,
+    "no_large_errors_on_valid_frames": true,
+    "observable_frames": true
+  },
+  "passed": true,
+  "scenarios": {
+    "grid_1.5m_+0deg": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 15,
+      "max_error_deg": 0.3101234436035156,
+      "missing": 0,
+      "p95_error_deg": 0.31,
+      "p95_processing_ms": 26.509,
+      "valid": 9
+    },
+    "grid_1.5m_+60deg": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 15,
+      "max_error_deg": 0.6238327026367188,
+      "missing": 0,
+      "p95_error_deg": 0.624,
+      "p95_processing_ms": 24.527,
+      "valid": 15
+    },
+    "grid_1.5m_-60deg": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 15,
+      "max_error_deg": 0.8605194091796875,
+      "missing": 0,
+      "p95_error_deg": 0.861,
+      "p95_processing_ms": 25.923,
+      "valid": 15
+    },
+    "grid_10m_+0deg": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 15,
+      "max_error_deg": 0.2365586757659912,
+      "missing": 0,
+      "p95_error_deg": 0.237,
+      "p95_processing_ms": 4.751,
+      "valid": 9
+    },
+    "grid_10m_+60deg": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 15,
+      "max_error_deg": 0.4255523681640625,
+      "missing": 0,
+      "p95_error_deg": 0.426,
+      "p95_processing_ms": 4.847,
+      "valid": 14
+    },
+    "grid_10m_-60deg": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 15,
+      "max_error_deg": 0.31389617919921875,
+      "missing": 0,
+      "p95_error_deg": 0.314,
+      "p95_processing_ms": 5.23,
+      "valid": 13
+    },
+    "grid_5m_+0deg": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 15,
+      "max_error_deg": 0.3502159118652344,
+      "missing": 0,
+      "p95_error_deg": 0.35,
+      "p95_processing_ms": 14.077,
+      "valid": 15
+    },
+    "grid_5m_+60deg": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 15,
+      "max_error_deg": 0.3787803649902344,
+      "missing": 0,
+      "p95_error_deg": 0.379,
+      "p95_processing_ms": 14.398,
+      "valid": 15
+    },
+    "grid_5m_-60deg": {
+      "alarm_errors": 0,
+      "false_valid": 0,
+      "frames": 15,
+      "max_error_deg": 0.24509429931640625,
+      "missing": 0,
+      "p95_error_deg": 0.245,
+      "p95_processing_ms": 15.407,
+      "valid": 15
+    }
+  },
+  "suite": "stress",
+  "valid_frames": 120
+}

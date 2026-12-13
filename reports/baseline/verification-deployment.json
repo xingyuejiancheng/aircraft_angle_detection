@@ -1,0 +1,40 @@
+{
+  "version": "0.2.0",
+  "host": {
+    "kernel": "6.18.40.1-microsoft-standard-WSL2",
+    "platform": "linux/amd64",
+    "docker_engine": "29.1.3",
+    "compose": "2.40.3",
+    "systemd_docker_enabled": true
+  },
+  "container_images": {
+    "aircraft-tug-perception:0.2.0": "sha256:4037d8bc17a7959d7e345fe1cc4e12c82f7c47644715d92e55cd22d75bcee094",
+    "aircraft-tug-gazebo:0.2.0": "sha256:05aea894301fdcaeb1d9fc017a93ba25b07e031bef780f85fc18e5baca600d92"
+  },
+  "compose_gazebo": {
+    "start_restart_stop_start": "passed",
+    "health": {
+      "state": "VALID",
+      "angle_deg": 19.796401977539062,
+      "alarm": 0
+    },
+    "ros_nodes": [
+      "/ros_gz_bridge",
+      "/tug_health_probe",
+      "/wheel_perception"
+    ]
+  },
+  "lidar_ros_entry": {
+    "same_container": [
+      "WAITING",
+      "VALID",
+      "STALE"
+    ],
+    "independent_containers_static_peers": {
+      "state": "VALID",
+      "angle_deg": -10.894831657409668,
+      "alarm": 0
+    },
+    "wsl_host_network_automatic_discovery": "no valid estimate before test timeout"
+  }
+}

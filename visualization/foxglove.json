@@ -1,0 +1,34 @@
+{
+  "configById": {
+    "3D!tug": {
+      "cameraState": {"distance": 13, "perspective": true, "phi": 58, "thetaOffset": 90, "targetOffset": [4,0,0]},
+      "followTf": "tug_lidar",
+      "topics": {
+        "/tug/lidar/points": {"visible": true, "pointSize": 4, "colorMode": "colormap", "colorField": "z", "colorMap": "turbo"}
+      }
+    },
+    "Plot!angle": {
+      "title": "轮角 · 真值与估计 (°)",
+      "paths": [
+        {"value": "/tug/sim/truth.wheel_angle_deg", "enabled": true, "timestampMethod": "headerStamp", "label": "真值", "color": "#18baba"},
+        {"value": "/tug/perception/estimate.angle_deg", "enabled": true, "timestampMethod": "headerStamp", "label": "估计", "color": "#ff9933"}
+      ],
+      "xAxisVal": "timestamp", "followingViewWidth": 18, "showLegend": true
+    },
+    "RawMessages!estimate": {"topicPath": "/tug/perception/estimate"},
+    "RawMessages!scene": {"topicPath": "/tug/sim/truth"},
+    "Plot!health": {
+      "title": "状态码",
+      "paths": [{"value": "/tug/perception/health.state", "enabled": true, "timestampMethod": "receiveTime", "label": "感知状态"}],
+      "xAxisVal": "timestamp", "followingViewWidth": 18
+    }
+  },
+  "layout": {
+    "direction": "row", "splitPercentage": 64,
+    "first": {"direction": "column", "splitPercentage": 65, "first": "3D!tug", "second": "Plot!angle"},
+    "second": {"direction": "column", "splitPercentage": 42, "first": "RawMessages!estimate",
+      "second": {"direction": "column", "first": "RawMessages!scene", "second": "Plot!health"}}
+  },
+  "globalVariables": {},
+  "userNodes": {}
+}

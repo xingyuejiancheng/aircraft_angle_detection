@@ -1,0 +1,17 @@
+uint8 WAITING=0
+uint8 VALID=1
+uint8 UNOBSERVABLE=2
+uint8 STALE=3
+uint8 BAD_INPUT=4
+uint8 ALARM_UNKNOWN=0
+uint8 ALARM_CLEAR=1
+uint8 ALARM_WARNING=2
+uint8 ALARM_LIMIT=3
+std_msgs/Header header
+uint8 state
+uint8 alarm
+float32 angle_deg
+float32 residual_m
+uint32 input_points
+uint32 wheel_candidates
+float32 processing_ms

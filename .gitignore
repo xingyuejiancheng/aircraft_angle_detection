@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+ros_ws/build/
+ros_ws/install/
+ros_ws/log/
+deploy/artifacts/*.tar
+reports/runs/
+.env
+
+# Local project research and commercial attachments
+docs/references/

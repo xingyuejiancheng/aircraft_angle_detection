@@ -1,0 +1,16 @@
+[Unit]
+Description=Aircraft tug perception (%i)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=%h/aircraft_detection/tugctl run --mode %i
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=12s
+KillMode=mixed
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

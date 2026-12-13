@@ -1,0 +1,91 @@
+name: aircraft-tug
+
+x-health: &health
+  test: ["CMD", "python3", "-c", "import json,time; h=json.load(open('/tmp/tug-health.json')); raise SystemExit(not (time.time()-h['wall_time'] < 2 and h['state'] not in ('NO_HEARTBEAT','BAD_INPUT')))"]
+  interval: 5s
+  timeout: 2s
+  retries: 3
+  start_period: 20s
+
+services:
+  simulation:
+    profiles: [simulation]
+    image: aircraft-tug-perception:0.2.0
+    build:
+      context: .
+      target: runtime
+    command: ["ros2", "launch", "tug_perception", "managed.launch.py", "mode:=cpu"]
+    network_mode: none
+    environment:
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    healthcheck: *health
+    restart: unless-stopped
+
+  gazebo:
+    profiles: [gazebo]
+    image: aircraft-tug-gazebo:0.2.0
+    build:
+      context: .
+      target: gazebo
+      args:
+        GAZEBO_BASE: ${TUG_GAZEBO_BASE:-runtime}
+    command: ["ros2", "launch", "tug_perception", "managed.launch.py", "mode:=gazebo"]
+    network_mode: none
+    environment:
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    healthcheck: *health
+    restart: unless-stopped
+
+  perception:
+    profiles: [lidar]
+    image: aircraft-tug-perception:0.2.0
+    build:
+      context: .
+      target: runtime
+    command: ["ros2", "launch", "tug_perception", "managed.launch.py", "mode:=lidar"]
+    network_mode: host
+    environment:
+      FASTDDS_BUILTIN_TRANSPORTS: UDPv4
+      ROS_AUTOMATIC_DISCOVERY_RANGE: ${TUG_ROS_DISCOVERY_RANGE:-LOCALHOST}
+      ROS_STATIC_PEERS: ${TUG_ROS_STATIC_PEERS:-}
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+    volumes:
+      - "${TUG_CONFIG_FILE:-./ros_ws/src/tug_perception/config/perception.yaml}:/run/tug/perception.yaml:ro"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    healthcheck: *health
+    restart: unless-stopped
+
+  visual:
+    profiles: [visual]
+    image: aircraft-tug-visual:rosbridge
+    build:
+      context: .
+      dockerfile: visualization/Dockerfile
+      args:
+        MIRROR: ${TUG_MIRROR:-}
+    command: ["ros2", "launch", "/visual/visual.launch.py", "mode:=${VIS_MODE:-cpu}"]
+    volumes:
+      - ./visualization:/visual:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    environment:
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python3", "-c", "import json,time,socket; socket.create_connection(('127.0.0.1',9090),1).close(); h=json.load(open('/tmp/tug-health.json')); raise SystemExit(time.time()-h['wall_time']>2)"]
+    restart: unless-stopped
