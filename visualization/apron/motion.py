@@ -4,7 +4,8 @@ from math import sin, cos, radians, pi
 import os
 import random
 from gz.transport13 import Node as Transport
-from gz.msgs10.pose_pb2 import Pose
+from gz.msgs10.pose_v_pb2 import Pose_V
+from gait import gait
 from gz.msgs10.boolean_pb2 import Boolean
 import rclpy
 from rclpy.node import Node
@@ -22,16 +23,29 @@ class Motion(Node):
         self.start = self.last_command = self.cycle = -1
         self.target = self.angle = 20
         self.rate = float(os.getenv("SLEW_DEG_S", "8"))
+        self.detailed = os.getenv("APRON_SCENE", "detailed") == "detailed"
         self.side = {"worker": 1, "van": -1}
         self.create_subscription(Clock, "/clock", self.step, qos_profile_sensor_data)
 
-    def move(self, name, x, y, yaw):
-        p = Pose(name=name)
-        p.position.x, p.position.y = x, y
-        p.orientation.z, p.orientation.w = sin(yaw / 2), cos(yaw / 2)
-        ok, res = self.bus.request("/world/tug/set_pose", p, Pose, Boolean, 500)
-        if not ok or not res.data:
-            self.get_logger().warning("pose request failed: " + name)
+    def move(self, name, x, y, yaw, z=0.0, pitch=0.0):
+        p = self.poses.pose.add(name=name)
+        p.position.x, p.position.y, p.position.z = x, y, z
+        sy, cy, sp, cp = sin(yaw / 2), cos(yaw / 2), sin(pitch / 2), cos(pitch / 2)
+        p.orientation.x, p.orientation.y = -sy * sp, cy * sp
+        p.orientation.z, p.orientation.w = sy * cp, cy * cp
+
+    def walk(self, name, x, y, heading, distance, walking):
+        self.move(name, x, y, heading)
+        for limb, forward, lateral, z, pitch in gait(distance, walking):
+            c, s = cos(heading), sin(heading)
+            self.move(
+                f"{name}_{limb}",
+                x + forward * c - lateral * s,
+                y + forward * s + lateral * c,
+                heading,
+                z,
+                pitch,
+            )
 
     def step(self, msg):
         t = msg.clock.sec + msg.clock.nanosec / 1e9
@@ -59,15 +73,48 @@ class Motion(Node):
             -self.rate * phase, min(self.rate * phase, delta)
         )
         angle = self.angle
+        self.poses = Pose_V()
         self.move("nose_gear", 5.0, 0.0, radians(angle))
-        for name, x, span, actor in [
-            ("worker1", 2.0, 4.0, "worker"),
-            ("van", 3.0, 6.0, "van"),
-        ]:
-            pos = span * self.side[actor]
-            if actor == self.actor:
-                pos *= max(-1, min(1, (3.3 + self.shift - phase) / 1.95))
-            self.move(name, x, pos, pi / 2 if actor == "van" else 0.0)
+        fraction = max(-1.0, min(1.0, (3.3 + self.shift - phase) / 1.95))
+        car_progress = fraction if self.actor == "van" else 1.0
+        self.move(
+            "van",
+            3.0,
+            6.0 * self.side["van"] * car_progress,
+            -self.side["van"] * pi / 2,
+        )
+        worker_progress = fraction if self.actor == "worker" else 1.0
+        span = 3.2 if self.detailed else 4.0
+        worker_y = span * self.side["worker"] * worker_progress
+        if self.detailed:
+            self.walk(
+                "worker1",
+                2.0,
+                worker_y,
+                -self.side["worker"] * pi / 2,
+                span * (1 - worker_progress),
+                self.actor == "worker" and abs(fraction) < 1,
+            )
+            # Ramp agent stays south of the active tow lane while pacing its perimeter.
+            patrol = (elapsed / 12) % 2
+            x = -7.0 + (1.0 - abs(patrol - 1.0)) * 8.0
+            self.walk(
+                "worker-1",
+                x,
+                -4.25,
+                0 if patrol < 1 else pi,
+                elapsed * (8.0 / 12),
+                True,
+            )
+        else:
+            self.move("worker1", 2.0, worker_y, 0)
+        ok, response = self.bus.request(
+            "/world/tug/set_pose_vector", self.poses, Pose_V, Boolean, 500
+        )
+        if not ok or not response.data:
+            self.get_logger().warning(
+                "Gazebo pose update failed", throttle_duration_sec=2.0
+            )
 
 
 if __name__ == "__main__":

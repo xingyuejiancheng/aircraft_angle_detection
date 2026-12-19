@@ -32,8 +32,9 @@ class Scenario(Node):
             p.name: p
             for p in msg.pose
             if p.name in ("nose_gear", "worker1", "van", "worker-1")
+            or p.name.startswith(("worker1_", "worker-1_"))
         }
-        if len(poses) != 4:
+        if not {"nose_gear", "worker1", "van", "worker-1"} <= poses.keys():
             return
         stamp = msg.header.stamp
         t = stamp.sec + stamp.nsec / 1e9

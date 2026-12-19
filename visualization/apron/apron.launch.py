@@ -14,9 +14,16 @@ from world import build
 
 
 def generate_launch_description():
+    detailed = (
+        os.getenv("APRON_SCENE", "detailed") == "detailed"
+        and os.getenv("COLLECT") != "1"
+    )
     root = Path(get_package_share_directory("tug_perception"))
     build(
-        root / "worlds/tug.sdf", "/tmp/apron.sdf", float(os.getenv("WHEEL_YAW", "20"))
+        root / "worlds/tug.sdf",
+        "/tmp/apron.sdf",
+        float(os.getenv("WHEEL_YAW", "20")),
+        detailed=detailed,
     )
     config = (root / "config/gazebo_bridge.yaml").read_text()
     config = config.replace("  qos_profile: SENSOR_DATA", "")

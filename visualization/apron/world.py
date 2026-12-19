@@ -1,6 +1,9 @@
 """Build a generic narrow-body apron fixture in metres, X forward from the tug."""
 
 from math import pi
+from pathlib import Path
+from airframe import airframe_meshes
+from apron_detail import decorate, terminal
 from xml.etree import ElementTree as ET
 
 WHITE, BLUE, GLASS = "0.88 0.92 0.96", "0.025 0.19 0.45", "0.025 0.07 0.11"
@@ -38,6 +41,7 @@ def part(link, name, pos, size, color, rot=(0, 0, 0), kind="box"):
     mat = add(v, "material")
     for tag in ("ambient", "diffuse"):
         add(mat, tag, color + " 1")
+    return v
 
 
 def wheel(link, name, x, y, r, width):
@@ -73,7 +77,7 @@ def camera(link, name, pose, width, height, fov, rate):
     add(clip, "far", 160)
 
 
-def build(source, target, angle=20):
+def build(source, target, angle=20, detailed=False):
     global world
     tree = ET.parse(source)
     world = tree.find("world")
@@ -93,6 +97,9 @@ def build(source, target, angle=20):
         size.text = "150 120 0.1"
     ground.remove(ground.find("visual"))
     part(ground, "concrete", (0, 0, 0), (150, 120, 0.1), "0.43 0.46 0.48")
+    if detailed:
+        decorate(ground, part)
+        terminal(model, part)
     for i in range(-5, 9):
         part(ground, "joint" + str(i), (i * 6, 0, 0.051), (0.025, 90, 0.002), STEEL)
     for i in (-1, 1):
@@ -132,7 +139,15 @@ def build(source, target, angle=20):
     )
     part(tug, "camera_case", (-0.05, 0, 0.88), (0.09, 0.22, 0.13), BLUE)
     camera(tug, "front", (0, 0, 0.88, 0, 0, 0), 640, 360, 1.05, 10)
-    camera(ground, "overview", (-14, -27, 13, 0, 0.29, 0.78), 960, 540, 1.26, 2)
+    camera(
+        ground,
+        "overview",
+        (-14, -27, 13, 0, 0.29, 0.78),
+        1280 if detailed else 960,
+        720 if detailed else 540,
+        1.26,
+        2,
+    )
     gear = world.find("model[@name='nose_gear']")
     gear.find("pose").text = vec((5, 0, 0, 0, 0, angle * pi / 180))
     link = gear.find("link")
@@ -198,7 +213,16 @@ def build(source, target, angle=20):
         )
         for d in (-1, 1):
             wheel(jet, f"main{s}_{d}", 17, s * 3.65 + d * 0.32, 0.59, 0.4)
-    traffic()
+    if detailed:
+        for name, path in airframe_meshes(Path(target).parent / "apron-meshes"):
+            jet.remove(jet.find(f"visual[@name='{name}']"))
+            visual = part(jet, name, (0, 0, 0), (1, 1, 1), WHITE)
+            geometry = visual.find("geometry")
+            geometry.clear()
+            add(add(geometry, "mesh"), "uri", path.as_uri())
+        for name in ("nose", "tail"):
+            jet.remove(jet.find(f"visual[@name='{name}']"))
+    traffic(detailed)
     noise = add(cam_node(world), "noise")
     add(noise, "type", "gaussian")
     add(noise, "mean", 0)
@@ -207,10 +231,10 @@ def build(source, target, angle=20):
     tree.write(target, encoding="unicode")
 
 
-def traffic():
+def traffic(detailed=False):
     for side in (-1, 1):
         p = model("worker" + str(side), (2 if side == 1 else -3, side * 4, 0, 0, 0, 0))
-        for s in (-1, 1):
+        for s in (() if detailed else (-1, 1)):
             part(p, "leg" + str(s), (0, 0.11 * s, 0.45), (0.17, 0.15, 0.84), BLUE)
             part(
                 p,
@@ -226,11 +250,42 @@ def traffic():
             p, "head", (0, 0, 1.58), (0.13, 0.14, 0.17), ".63 .4 .23", kind="ellipsoid"
         )
         part(p, "helmet", (0, 0, 1.73), (0.17, 0.11), GOLD, kind="cylinder")
+    if detailed:
+        for worker in ("worker1", "worker-1"):
+            for side in (-1, 1):
+                for limb, size, color in (
+                    ("leg", (0.095, 0.42), BLUE),
+                    ("shin", (0.075, 0.42), BLUE),
+                    ("arm", (0.065, 0.29), GOLD),
+                    ("forearm", (0.054, 0.26), ".62 .40 .27"),
+                ):
+                    link = model(f"{worker}_{limb}_{side}", (0, 0, -5, 0, 0, 0))
+                    part(link, "skin", (0, 0, 0), size, color, kind="cylinder")
     car = model("van", (3, -6, 0, 0, 0, Y))
     part(car, "body", (0, 0, 0.76), (3.9, 1.7, 0.86), WHITE)
     part(car, "windows", (-0.25, 0, 1.37), (2.9, 1.63, 0.59), GLASS)
     part(car, "roof", (-0.25, 0, 1.71), (3.05, 1.7, 0.1), WHITE)
     part(car, "band", (0, 0, 0.9), (3.95, 1.72, 0.16), BLUE)
+    if detailed:
+        part(car, "hood", (1.65, 0, 1.0), (1.0, 1.64, 0.28), WHITE, (0, 0.19, 0))
+        part(
+            car, "windscreen", (1.27, 0, 1.40), (0.05, 1.46, 0.53), GLASS, (0, -0.48, 0)
+        )
+        for side in (-1, 1):
+            part(
+                car,
+                f"headlamp{side}",
+                (2.025, side * 0.61, 0.91),
+                (0.06, 0.29, 0.14),
+                ".91 .92 .76",
+            )
+            part(
+                car,
+                f"taillamp{side}",
+                (-1.975, side * 0.72, 0.97),
+                (0.05, 0.17, 0.24),
+                ".74 .05 .035",
+            )
     for s in (-1, 1):
         for x in (-1.22, 1.22):
             wheel(car, f"wheel{x}{s}", x, 0.84 * s, 0.36, 0.24)

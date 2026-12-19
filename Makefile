@@ -54,9 +54,10 @@ visual-build: review-images
 SCENE_SEED ?= 241
 SLEW_DEG_S ?= 8
 VIS_MODE ?= apron
+APRON_SCENE ?= detailed
 visual:
 	@set -eu; f=$$(mktemp); trap 'unlink "$$f"' EXIT; \
-	printf "SCENE_SEED=%s\nSLEW_DEG_S=%s\nVIS_MODE=%s\n" "$(SCENE_SEED)" "$(SLEW_DEG_S)" "$(VIS_MODE)" > "$$f"; \
+	printf "SCENE_SEED=%s\nSLEW_DEG_S=%s\nVIS_MODE=%s\nAPRON_SCENE=%s\n" "$(SCENE_SEED)" "$(SLEW_DEG_S)" "$(VIS_MODE)" "$(APRON_SCENE)" > "$$f"; \
 	$(LOCAL_DOCKER) compose --env-file "$$f" --profile visual up -d --no-build --wait --wait-timeout 60 visual
 	$(MAKE) visual-check
 
