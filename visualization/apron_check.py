@@ -3,6 +3,7 @@
 import asyncio
 import json
 import math
+import os
 import cbor2
 import websockets
 from rclpy.serialization import deserialize_message
@@ -13,6 +14,7 @@ from geometry_msgs.msg import Vector3Stamped
 
 
 async def run():
+    captured = os.getenv("TOW_CONFIG", "towbar") == "towbarless"
     topics = {
         "camera/overview": Image,
         "camera/recognition": Image,
@@ -46,9 +48,11 @@ async def run():
                     raise ValueError("incomplete geometry")
                 value = value.markers[0]
             elif isinstance(value, Vector3Stamped):
-                if not math.isfinite(value.vector.z):
+                if math.isfinite(value.vector.z) == captured:
                     continue
-            elif isinstance(value, WheelEstimate) and value.state != value.VALID:
+            elif isinstance(value, WheelEstimate) and value.state != (
+                value.UNOBSERVABLE if captured else value.VALID
+            ):
                 continue
             elif isinstance(value, (Image, PointCloud2)) and not value.data:
                 continue

@@ -17,10 +17,10 @@ def decorate(ground, part):
                 (5.978, 5.978, 0.001),
                 f"{shade:.3f} {shade+.009:.3f} {shade+.018:.3f}",
             )
-    for i, x in enumerate(range(-45, 60, 4)):
+    for i, x in enumerate(range(-32, 6, 4)):
         part(ground, f"service_dash_{i}", (x, -8, 0.055), (2.3, 0.13, 0.006), paint)
-    for y in (-10.8, -5.2):
-        part(ground, f"service_edge_{y}", (6, y, 0.055), (112, 0.16, 0.006), paint)
+    for y in (-20.8, -15.2, -10.8, -5.2):
+        part(ground, f"service_edge_{y}", (-14, y, 0.055), (38, 0.16, 0.006), paint)
     for i in range(7):
         part(
             ground,

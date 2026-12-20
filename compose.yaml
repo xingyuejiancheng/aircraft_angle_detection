@@ -83,6 +83,7 @@ services:
     environment:
       SCENE_SEED: ${SCENE_SEED:-241}
       APRON_SCENE: ${APRON_SCENE:-detailed}
+      TOW_CONFIG: ${TOW_CONFIG:-towbar}
       SLEW_DEG_S: ${SLEW_DEG_S:-8}
       ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
     cap_drop: [ALL]

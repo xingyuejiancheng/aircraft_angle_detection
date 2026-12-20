@@ -6,6 +6,7 @@ import random
 from gz.transport13 import Node as Transport
 from gz.msgs10.pose_v_pb2 import Pose_V
 from gait import gait
+from traffic_routes import plan, route, service_loop
 from gz.msgs10.boolean_pb2 import Boolean
 import rclpy
 from rclpy.node import Node
@@ -24,7 +25,10 @@ class Motion(Node):
         self.target = self.angle = 20
         self.rate = float(os.getenv("SLEW_DEG_S", "8"))
         self.detailed = os.getenv("APRON_SCENE", "detailed") == "detailed"
-        self.side = {"worker": 1, "van": -1}
+        self.config = os.getenv("TOW_CONFIG", "towbar")
+        self.routes = plan(self.rng)
+        self.walk_distance = [0.0, 0.0]
+        self.last_worker = [None, None]
         self.create_subscription(Clock, "/clock", self.step, qos_profile_sensor_data)
 
     def move(self, name, x, y, yaw, z=0.0, pitch=0.0):
@@ -57,16 +61,9 @@ class Motion(Node):
         self.last_command = elapsed
         cycle = int(elapsed // 6)
         if cycle != self.cycle:
-            if self.cycle >= 0:
-                self.side[self.actor] *= -1
             self.cycle = cycle
             self.previous = self.angle
             self.target = self.rng.choice([-35, -25, -15, 0, 15, 25, 35])
-            self.shift = self.rng.uniform(-0.5, 0.5)
-            if cycle % 2 == 0:
-                self.actor = self.rng.choice(["worker", "van"])
-            else:
-                self.actor = "van" if self.actor == "worker" else "worker"
         phase = elapsed % 6
         delta = self.target - self.previous
         self.angle = self.previous + max(
@@ -74,40 +71,24 @@ class Motion(Node):
         )
         angle = self.angle
         self.poses = Pose_V()
-        self.move("nose_gear", 5.0, 0.0, radians(angle))
-        fraction = max(-1.0, min(1.0, (3.3 + self.shift - phase) / 1.95))
-        car_progress = fraction if self.actor == "van" else 1.0
-        self.move(
-            "van",
-            3.0,
-            6.0 * self.side["van"] * car_progress,
-            -self.side["van"] * pi / 2,
-        )
-        worker_progress = fraction if self.actor == "worker" else 1.0
-        span = 3.2 if self.detailed else 4.0
-        worker_y = span * self.side["worker"] * worker_progress
-        if self.detailed:
-            self.walk(
-                "worker1",
-                2.0,
-                worker_y,
-                -self.side["worker"] * pi / 2,
-                span * (1 - worker_progress),
-                self.actor == "worker" and abs(fraction) < 1,
-            )
-            # Ramp agent stays south of the active tow lane while pacing its perimeter.
-            patrol = (elapsed / 12) % 2
-            x = -7.0 + (1.0 - abs(patrol - 1.0)) * 8.0
-            self.walk(
-                "worker-1",
-                x,
-                -4.25,
-                0 if patrol < 1 else pi,
-                elapsed * (8.0 / 12),
-                True,
-            )
-        else:
-            self.move("worker1", 2.0, worker_y, 0)
+        if self.config == "towbar":
+            self.move("nose_gear", 5.0, 0.0, radians(angle))
+        van_plan, worker_plans = self.routes
+        van = service_loop(elapsed, *van_plan)
+        workers = [route(elapsed, *params) for params in worker_plans]
+        self.move("van", *van)
+        for index, (name, pose) in enumerate(zip(("worker1", "worker-1"), workers)):
+            x, y, heading = pose
+            last = self.last_worker[index]
+            if last:
+                self.walk_distance[index] += (
+                    (x - last[0]) ** 2 + (y - last[1]) ** 2
+                ) ** 0.5
+            self.last_worker[index] = (x, y)
+            if self.detailed:
+                self.walk(name, x, y, heading, self.walk_distance[index], True)
+            else:
+                self.move(name, x, y, heading)
         ok, response = self.bus.request(
             "/world/tug/set_pose_vector", self.poses, Pose_V, Boolean, 500
         )

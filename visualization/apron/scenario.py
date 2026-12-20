@@ -1,6 +1,8 @@
 """Drive model poses independently of perception. Read truth from Gazebo transport."""
 
 from math import atan2, degrees
+import os
+from geometry_msgs.msg import Pose, PoseArray
 from gz.transport13 import Node as Transport
 from gz.msgs10.pose_v_pb2 import Pose_V
 import rclpy
@@ -15,6 +17,8 @@ class Scenario(Node):
         super().__init__("apron_scenario")
         self.output = self.create_publisher(SimulationTruth, "/tug/sim/truth", 20)
         self.scene = self.create_publisher(MarkerArray, "/tug/sim/scene", 2)
+        self.traffic = self.create_publisher(PoseArray, "/tug/sim/traffic", 20)
+        self.tow_config = os.getenv("TOW_CONFIG", "towbar")
         self.latest = None
         self.bus = Transport()
         self.bus.subscribe(Pose_V, "/world/tug/pose/info", self.on_pose)
@@ -48,15 +52,20 @@ class Scenario(Node):
         truth.header.stamp.sec, truth.header.stamp.nanosec = stamp.sec, stamp.nsec
         truth.header.frame_id = "tug_lidar"
         truth.wheel_angle_deg = degrees(2 * atan2(gear.z, gear.w))
-        worker = abs(poses["worker1"].position.y) < 0.54
-        van = abs(poses["van"].position.y) < 2.35
-        truth.scenario = (
-            "van_center"
-            if abs(poses["van"].position.y) < 1.25
-            else "van_edge" if van else "worker" if worker else "clear"
-        )
-        truth.expectation = truth.OCCLUDED if van or worker else truth.VISIBLE
+        captured = self.tow_config == "towbarless"
+        truth.scenario = "capture_bay" if captured else "clear"
+        truth.expectation = truth.OCCLUDED if captured else truth.VISIBLE
         self.output.publish(truth)
+        sample = PoseArray(header=truth.header)
+        for name in ("van", "worker1", "worker-1"):
+            model = poses[name]
+            pose = Pose()
+            for axis in ("x", "y", "z"):
+                setattr(pose.position, axis, getattr(model.position, axis))
+            for axis in ("w", "x", "y", "z"):
+                setattr(pose.orientation, axis, getattr(model.orientation, axis))
+            sample.poses.append(pose)
+        self.traffic.publish(sample)
         if t - self.marked >= 0.25:
             self.scene.publish(render(poses, truth.header))
             self.marked = t

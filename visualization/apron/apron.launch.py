@@ -18,12 +18,16 @@ def generate_launch_description():
         os.getenv("APRON_SCENE", "detailed") == "detailed"
         and os.getenv("COLLECT") != "1"
     )
+    tow_config = os.getenv("TOW_CONFIG", "towbar")
+    if tow_config not in ("towbar", "towbarless"):
+        raise ValueError("TOW_CONFIG must be towbar or towbarless")
     root = Path(get_package_share_directory("tug_perception"))
     build(
         root / "worlds/tug.sdf",
         "/tmp/apron.sdf",
         float(os.getenv("WHEEL_YAW", "20")),
         detailed=detailed,
+        tow_config=tow_config,
     )
     config = (root / "config/gazebo_bridge.yaml").read_text()
     config = config.replace("  qos_profile: SENSOR_DATA", "")

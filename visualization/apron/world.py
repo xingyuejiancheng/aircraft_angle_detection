@@ -2,8 +2,9 @@
 
 from math import pi
 from pathlib import Path
-from airframe import airframe_meshes
+from aircraft_asset import replace_airliner
 from apron_detail import decorate, terminal
+from tug_asset import replace_tug
 from xml.etree import ElementTree as ET
 
 WHITE, BLUE, GLASS = "0.88 0.92 0.96", "0.025 0.19 0.45", "0.025 0.07 0.11"
@@ -77,7 +78,7 @@ def camera(link, name, pose, width, height, fov, rate):
     add(clip, "far", 160)
 
 
-def build(source, target, angle=20, detailed=False):
+def build(source, target, angle=20, detailed=False, tow_config="towbar"):
     global world
     tree = ET.parse(source)
     world = tree.find("world")
@@ -149,7 +150,10 @@ def build(source, target, angle=20, detailed=False):
         2,
     )
     gear = world.find("model[@name='nose_gear']")
-    gear.find("pose").text = vec((5, 0, 0, 0, 0, angle * pi / 180))
+    lifted = tow_config == "towbarless"
+    gear.find("pose").text = vec(
+        (1.66, 0, 0.13, 0, 0, 0) if lifted else (5, 0, 0, 0, 0, angle * pi / 180)
+    )
     link = gear.find("link")
     for node in list(link):
         link.remove(node)
@@ -158,7 +162,30 @@ def build(source, target, angle=20, detailed=False):
     part(link, "strut", (0, 0, 1.42), (0.06, 2.18), STEEL, (0, 0, 0), "cylinder")
     part(link, "oleo", (0, 0, 1.9), (0.12, 1.1), WHITE, (0, 0, 0), "cylinder")
     part(link, "axle", (0, 0, 0.33), (0.055, 0.78), STEEL, (Y, 0, 0), "cylinder")
-    part(tug, "drawbar", (2.45, 0, 0.26), (5, 0.08, 0.09), GOLD, (0, -0.025, 0))
+    if lifted:
+        # Capture pocket surrounds the tyres. The forward camera and low lidar
+        # look into the rear wall of the lift instead of through the wheel face.
+        part(tug, "lift_bulkhead", (0.70, 0, 0.49), (0.17, 1.66, 0.98), GOLD)
+        part(tug, "lift_deck", (1.53, 0, 0.094), (1.53, 1.78, 0.072), STEEL)
+        for side in (-1, 1):
+            part(
+                tug,
+                f"capture_arm_{side}",
+                (1.5, side * 0.88, 0.37),
+                (1.6, 0.18, 0.60),
+                GOLD,
+            )
+            part(
+                tug,
+                f"retaining_roller_{side}",
+                (1.13, side * 0.43, 0.24),
+                (0.14, 0.47),
+                STEEL,
+                (Y, 0, 0),
+                "cylinder",
+            )
+    else:
+        part(tug, "drawbar", (2.45, 0, 0.26), (5, 0.08, 0.09), GOLD, (0, -0.025, 0))
     jet = model("airliner", (0, 0, 0, 0, 0, 0))
     part(jet, "fuselage", (17, 0, 4.1), (2.03, 25), WHITE, (0, Y, 0), "cylinder")
     part(jet, "nose", (4.5, 0, 4.1), (4.4, 2.03, 2.03), WHITE, kind="ellipsoid")
@@ -213,15 +240,12 @@ def build(source, target, angle=20, detailed=False):
         )
         for d in (-1, 1):
             wheel(jet, f"main{s}_{d}", 17, s * 3.65 + d * 0.32, 0.59, 0.4)
+    if lifted:
+        world.find("model[@name='airliner']/pose").text = vec((-3.34, 0, 0, 0, 0, 0))
     if detailed:
-        for name, path in airframe_meshes(Path(target).parent / "apron-meshes"):
-            jet.remove(jet.find(f"visual[@name='{name}']"))
-            visual = part(jet, name, (0, 0, 0), (1, 1, 1), WHITE)
-            geometry = visual.find("geometry")
-            geometry.clear()
-            add(add(geometry, "mesh"), "uri", path.as_uri())
-        for name in ("nose", "tail"):
-            jet.remove(jet.find(f"visual[@name='{name}']"))
+        replace_airliner(jet, Path(target).parent / "apron-meshes")
+    if detailed and not lifted:
+        replace_tug(tug, Path(target).parent / "apron-meshes", part, add)
     traffic(detailed)
     noise = add(cam_node(world), "noise")
     add(noise, "type", "gaussian")
@@ -233,7 +257,7 @@ def build(source, target, angle=20, detailed=False):
 
 def traffic(detailed=False):
     for side in (-1, 1):
-        p = model("worker" + str(side), (2 if side == 1 else -3, side * 4, 0, 0, 0, 0))
+        p = model("worker" + str(side), (-2, side * 4, 0, 0, 0, 0))
         for s in (() if detailed else (-1, 1)):
             part(p, "leg" + str(s), (0, 0.11 * s, 0.45), (0.17, 0.15, 0.84), BLUE)
             part(
@@ -254,14 +278,16 @@ def traffic(detailed=False):
         for worker in ("worker1", "worker-1"):
             for side in (-1, 1):
                 for limb, size, color in (
-                    ("leg", (0.095, 0.42), BLUE),
-                    ("shin", (0.075, 0.42), BLUE),
+                    ("leg", (0.087, 0.454), BLUE),
+                    ("shin", (0.073, 0.454), BLUE),
                     ("arm", (0.065, 0.29), GOLD),
                     ("forearm", (0.054, 0.26), ".62 .40 .27"),
                 ):
                     link = model(f"{worker}_{limb}_{side}", (0, 0, -5, 0, 0, 0))
                     part(link, "skin", (0, 0, 0), size, color, kind="cylinder")
-    car = model("van", (3, -6, 0, 0, 0, Y))
+                boot = model(f"{worker}_boot_{side}", (0, 0, -5, 0, 0, 0))
+                part(boot, "boot", (0, 0, 0), (0.25, 0.13, 0.086), RUBBER)
+    car = model("van", (-6, -8, 0, 0, 0, 0))
     part(car, "body", (0, 0, 0.76), (3.9, 1.7, 0.86), WHITE)
     part(car, "windows", (-0.25, 0, 1.37), (2.9, 1.63, 0.59), GLASS)
     part(car, "roof", (-0.25, 0, 1.71), (3.05, 1.7, 0.1), WHITE)

@@ -1,6 +1,8 @@
 """Mirror the SDF visual geometry into the lidar frame for Foxglove."""
 
 from functools import lru_cache
+from tug_asset import tug_preview_uri
+from aircraft_asset import preview_uri
 from pathlib import Path
 from geometry_msgs.msg import Point
 from math import sin, cos, atan2
@@ -30,7 +32,10 @@ def render(poses, header):
         name = model.get("name")
         p = poses.get(name)
         yaw = 2 * atan2(p.orientation.z, p.orientation.w) if p else 0
-        tx, ty = (p.position.x, p.position.y) if p else (0.0, 0.0)
+        initial = list(map(float, model.findtext("pose", "0 0 0 0 0 0").split()))
+        tx, ty, tz = (p.position.x, p.position.y, p.position.z) if p else initial[:3]
+        if p is None:
+            yaw = initial[5]
         for v in model.findall("link/visual"):
             if v.get("name").startswith("panel_"):
                 continue
@@ -38,14 +43,13 @@ def render(poses, header):
             x, y, z, a, b, c = map(float, v.findtext("pose").split())
             m.pose.position.x = tx + x * cos(yaw) - y * sin(yaw)
             m.pose.position.y = ty + x * sin(yaw) + y * cos(yaw)
-            m.pose.position.z = z - 0.49 - (0.05 if name == "apron" else 0)
+            m.pose.position.z = tz + z - 0.49
             ca, cb, cc = map(cos, (a / 2, b / 2, (c + yaw) / 2))
             sa, sb, sc = map(sin, (a / 2, b / 2, (c + yaw) / 2))
             q = m.pose.orientation
             q.x, q.y = sa * cb * cc - ca * sb * sc, ca * sb * cc + sa * cb * sc
             q.z, q.w = ca * cb * sc - sa * sb * cc, ca * cb * cc + sa * sb * sc
             if p is not None and "_" in name and name.startswith("worker"):
-                m.pose.position.z += p.position.z
                 q.x, q.y, q.z, q.w = (
                     p.orientation.x,
                     p.orientation.y,
@@ -56,7 +60,9 @@ def render(poses, header):
             if g.tag == "mesh":
                 m.type = Marker.TRIANGLE_LIST
                 m.scale.x = m.scale.y = m.scale.z = 1.0
-                m.points = read_triangles(g.findtext("uri"))
+                m.points = read_triangles(
+                    preview_uri(tug_preview_uri(g.findtext("uri")))
+                )
             elif g.tag == "cylinder":
                 m.type = Marker.CYLINDER
                 m.scale.x = m.scale.y = 2 * float(g.findtext("radius"))

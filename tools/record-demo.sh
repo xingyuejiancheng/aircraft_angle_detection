@@ -4,7 +4,7 @@ name=demo-$(date -u +%Y%m%dT%H%M%SZ)
 dir="reports/runs/$name"
 mkdir -p "$dir"
 cmd=("$@" compose exec -T visual)
-topics=(/clock /tug/lidar/points /tug/sim/scene /tug/sim/truth /tug/perception/estimate
+topics=(/clock /tug/sim/traffic /tug/lidar/points /tug/sim/scene /tug/sim/truth /tug/perception/estimate
         /tug/fusion/estimate /tug/audit/comparison /tug/camera/front /tug/camera/overview
         /tug/camera/recognition /tug/perception/center)
 status=0

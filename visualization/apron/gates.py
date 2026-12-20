@@ -3,7 +3,7 @@
 import math
 
 
-def evaluate(rows, counts, duration, duplicates, orphans):
+def evaluate(rows, counts, duration, duplicates, orphans, tow_config=None):
     aligned = [r for r in rows if abs(r["dt_ms"]) <= 30]
     clear = [r for r in aligned if r["scenario"] == "clear"]
     errors = sorted(r["error"] for r in clear if r["error"] is not None)
@@ -35,6 +35,26 @@ def evaluate(rows, counts, duration, duplicates, orphans):
         ),
         worker=sum(r["scenario"] == "worker" for r in aligned) >= 5,
     )
+    if tow_config is not None:
+        checks.pop("worker")
+        checks["traffic"] = bool(rows) and all(r.get("traffic_clear") for r in rows)
+        traffic = [r["traffic"] for r in rows if r.get("traffic")]
+        checks["traffic_moves"] = bool(traffic) and all(
+            max(p[i][0] for p in traffic) - min(p[i][0] for p in traffic) > 2.0
+            for i in range(3)
+        )
+        if tow_config == "towbar":
+            checks.pop("obstruction")
+        else:
+            for key in ("variety", "coverage", "accuracy"):
+                checks.pop(key)
+            checks["obstruction"] = len(rows) >= 298 and all(
+                r["scenario"] == "capture_bay"
+                and r["raw_state"] == 2
+                and r["fused_state"] == 2
+                and r.get("bulkhead_returns", 0) >= 100
+                for r in rows
+            )
     return dict(
         checks=checks,
         clear_p95_deg=p95,

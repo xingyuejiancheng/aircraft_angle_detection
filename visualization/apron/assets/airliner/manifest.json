@@ -1,0 +1,261 @@
+{
+  "original": {
+    "lod0": "77022c6c7b9f72633af2e0b9e28a010ee856ebbaaa4e1ffa5d5559756e520e54",
+    "lod2": "08913137a795d96be688f120a16e629de58659e98034b3ac0958b813eb69f475"
+  },
+  "colors": {
+    "paint_wing": [
+      0.58,
+      0.6,
+      0.62
+    ],
+    "dark_duct": [
+      0.03,
+      0.03,
+      0.035
+    ],
+    "exhaust_metal": [
+      0.22,
+      0.21,
+      0.2
+    ],
+    "paint_belly": [
+      0.4,
+      0.42,
+      0.44
+    ],
+    "paint_white": [
+      0.86,
+      0.87,
+      0.88
+    ],
+    "paint_stripe": [
+      0.035,
+      0.12,
+      0.34
+    ],
+    "panel_gap": [
+      0.02,
+      0.02,
+      0.02
+    ],
+    "cabin_window": [
+      0.015,
+      0.018,
+      0.022
+    ],
+    "gear_paint": [
+      0.62,
+      0.63,
+      0.64
+    ],
+    "oleo_chrome": [
+      0.85,
+      0.86,
+      0.87
+    ],
+    "tire": [
+      0.028,
+      0.028,
+      0.03
+    ],
+    "wheel_hub": [
+      0.55,
+      0.56,
+      0.57
+    ],
+    "cockpit_glass": [
+      0.055,
+      0.105,
+      0.155
+    ],
+    "nav_red": [
+      1,
+      0.04,
+      0.03
+    ],
+    "nav_green": [
+      0.05,
+      1,
+      0.25
+    ],
+    "strobe_white": [
+      1,
+      1,
+      1
+    ],
+    "beacon_red": [
+      1,
+      0.06,
+      0.02
+    ],
+    "bare_metal": [
+      0.72,
+      0.73,
+      0.75
+    ],
+    "well_primer": [
+      0.16,
+      0.17,
+      0.16
+    ]
+  },
+  "meshes": {
+    "lod0": {
+      "paint_wing": {
+        "triangles": 12968,
+        "sha256": "ce3823242e51a5202c3c879ea7742d676671d8b3e31aa4de658a015dee48000a"
+      },
+      "dark_duct": {
+        "triangles": 4030,
+        "sha256": "90742681f3eb420b23ec03de6dfa10ed8ad187707befd1a80a33eb09fed23938"
+      },
+      "exhaust_metal": {
+        "triangles": 8873,
+        "sha256": "2430e1c322955d6ea1599d30bc66c256c5214e2add5144a0b6394e1b84bda027"
+      },
+      "paint_belly": {
+        "triangles": 10726,
+        "sha256": "b538b8e066db183fe2d9be3d5c889f6505be658719df523bf98fd1bddc936ccc"
+      },
+      "paint_white": {
+        "triangles": 33551,
+        "sha256": "81eba5206b4c439a1d7baeec9f56cbb0d7e51750329c8c45a197087d7a0886a5"
+      },
+      "bare_metal": {
+        "triangles": 2048,
+        "sha256": "096090543164beb6c45380e6dfc66b25165e1ff70a89fc36f07489c78baa4575"
+      },
+      "strobe_white": {
+        "triangles": 284,
+        "sha256": "45dc1034cc06f32ce7e94079fdc7e0d31ff0c22c04cbccb1662d03928055e70b"
+      },
+      "paint_stripe": {
+        "triangles": 3626,
+        "sha256": "5ce3e1f96ebe6a1a393e3b8005aedf3cf7ca82333a3d3d46f85e2ecec34863a5"
+      },
+      "panel_gap": {
+        "triangles": 3302,
+        "sha256": "70301875c4e0a18213033e8a6aba05286bd554457ed5b55d3aa3e2b58be7490a"
+      },
+      "cabin_window": {
+        "triangles": 1340,
+        "sha256": "9ddabdf1bd0109cd9a0c70ff68cdc2d8208ec327efe1f2f1198064d64da0021f"
+      },
+      "gear_paint": {
+        "triangles": 296,
+        "sha256": "e8221d42bf23e9f4d29cc158aa5d4c00faa71ffe79d6c21bd2baae7d96d7266f"
+      },
+      "oleo_chrome": {
+        "triangles": 120,
+        "sha256": "9fd18e35649c0502368f985aaae9a9a289ec3b21b35547fcdc275da0b405c35b"
+      },
+      "tire": {
+        "triangles": 6336,
+        "sha256": "d13e96f7b40afc91a5f79df87b4f1fdbade9dc0ee2974378ea20eb43724e7811"
+      },
+      "wheel_hub": {
+        "triangles": 2016,
+        "sha256": "a3db1a1c3b6ba4626b61d3d5d10fb4abbb44cb2fb4e3341c85dfcef8a665762e"
+      },
+      "cockpit_glass": {
+        "triangles": 1610,
+        "sha256": "ebcadec425752b3dfc51b464cfc24dd5d28f738780f90b5784a7e93e08244c1b"
+      },
+      "nav_red": {
+        "triangles": 48,
+        "sha256": "e3926ed4bfac437e3b01fd3fafa75ebf312f7a805fa9a1b23c30ddb9500432c8"
+      },
+      "nav_green": {
+        "triangles": 48,
+        "sha256": "cba1ce594225b7615751b237f724697f0666fd6a581d0eb1bdee042a1cb2b4f3"
+      },
+      "beacon_red": {
+        "triangles": 96,
+        "sha256": "6669444d9de8d2fff593812fa1c85e3a396cdf392085c772ceceede3b2329729"
+      },
+      "well_primer": {
+        "triangles": 896,
+        "sha256": "1b1232a4a37e2464e98d8333ffd3c8bed951b75e6ddb7c47293ae0286e315ba7"
+      }
+    },
+    "lod2": {
+      "paint_wing": {
+        "triangles": 1112,
+        "sha256": "1a978be11f658f3823ed2cf98984900cd48eb3744e0e113996b6a7a9f5f74e97"
+      },
+      "exhaust_metal": {
+        "triangles": 496,
+        "sha256": "3219268f07a01f007a7a340ea34c28704053e865ccc7b369c3218c8cbafe845e"
+      },
+      "paint_belly": {
+        "triangles": 456,
+        "sha256": "c235b4c31698e3a8bfe0ebbed9f9a36ce8572cb3b3f4edfaecc4fec0cd715ba4"
+      },
+      "paint_white": {
+        "triangles": 1847,
+        "sha256": "6d99fad46042724ea59146934d531b01c2c87c43157a51a72e53fc44e1eb82a1"
+      },
+      "dark_duct": {
+        "triangles": 512,
+        "sha256": "75396b8e502d3377fd4e741f482093a7cfff3cff81e3ae40855731eecd51eaf6"
+      },
+      "paint_stripe": {
+        "triangles": 130,
+        "sha256": "b3d5b33172f7abe276444d2f4ffb6dc881607cf8c5d5ce44005ec585bc65d0ca"
+      },
+      "cabin_window": {
+        "triangles": 124,
+        "sha256": "76bd0321da03dbce4b7d9a917e173d3b17d3f4e793156fa62508623f1f4826a5"
+      },
+      "panel_gap": {
+        "triangles": 172,
+        "sha256": "9bbb1ba17bb42b4849bf7fd0367ef9776413ffbec3fc7c9b2ada0e0d1c158738"
+      },
+      "gear_paint": {
+        "triangles": 232,
+        "sha256": "f0d2bafee972d230d2be894bd2410a4091070b865e6b2905fd1f4db0524f304d"
+      },
+      "oleo_chrome": {
+        "triangles": 56,
+        "sha256": "f8584f3faf75b56fb905cd0c312d4bbe8bb2d2fa512acbfc26c2542b17c98d4d"
+      },
+      "tire": {
+        "triangles": 1056,
+        "sha256": "b2ec1b98ff1fb87320d533fd2dd73eae63ac51505f2c14dc0d41584fdd65c06c"
+      },
+      "wheel_hub": {
+        "triangles": 336,
+        "sha256": "394ff6d0afbb188528a6395e58beefa1bc21a407d380df35db10cb5511a06e20"
+      },
+      "cockpit_glass": {
+        "triangles": 130,
+        "sha256": "ea0d28f384f9c575b91ef80b5b001ddd4c593a75498097dd31087724d8737a59"
+      },
+      "nav_red": {
+        "triangles": 48,
+        "sha256": "e3926ed4bfac437e3b01fd3fafa75ebf312f7a805fa9a1b23c30ddb9500432c8"
+      },
+      "nav_green": {
+        "triangles": 48,
+        "sha256": "cba1ce594225b7615751b237f724697f0666fd6a581d0eb1bdee042a1cb2b4f3"
+      },
+      "strobe_white": {
+        "triangles": 144,
+        "sha256": "f8825108d568aac5dcddfa5d5328731aed074508707daadfff7677411e6028ca"
+      },
+      "beacon_red": {
+        "triangles": 96,
+        "sha256": "6669444d9de8d2fff593812fa1c85e3a396cdf392085c772ceceede3b2329729"
+      },
+      "bare_metal": {
+        "triangles": 320,
+        "sha256": "e99a3778735b928d95ce5f1968248cb8180dcd05cf2b65980b7b65d09fbfbc50"
+      },
+      "well_primer": {
+        "triangles": 240,
+        "sha256": "66dcd03ee1ad8f98d66b22cdd86236539e1c6a02c3628798c9fec5890f31eac3"
+      }
+    }
+  }
+}
