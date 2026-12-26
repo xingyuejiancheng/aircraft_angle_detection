@@ -202,8 +202,11 @@ def estimate(points, config=Config()):
     if not fits:
         return Estimate(None, math.nan, len(candidates))
     residual, angle, center = fits[0]
-    ambiguous = (len(fits) > 1 and fits[1][0] - residual < 0.008
-                 and abs(wrap_angle(fits[1][1] - angle)) > 5)
+    ambiguous = any(
+        other_residual - residual < 0.008
+        and abs(wrap_angle(other_angle - angle)) > 5
+        for other_residual, other_angle, _ in fits[1:]
+    )
     if residual > config.residual_limit or ambiguous:
         angle = None
     return Estimate(angle, residual, len(candidates), center if angle is not None else None)
