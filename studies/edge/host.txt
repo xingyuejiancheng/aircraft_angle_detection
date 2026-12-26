@@ -1,0 +1,4 @@
+x86_64 6.18.64 1348926480 bytes
+rep 0 frames 300 wall_s 0.3723 fps 805.85 core_ms P50/P95/P99/max 0.194 0.3003 0.3552 1.4355 over_20ms 0 max_zone_C NA
+rep 1 frames 300 wall_s 0.2018 fps 1486.97 core_ms P50/P95/P99/max 0.1946 0.2741 0.39 0.5598 over_20ms 0 max_zone_C NA
+rep 2 frames 300 wall_s 0.1706 fps 1757.99 core_ms P50/P95/P99/max 0.1913 0.2864 0.3628 0.4854 over_20ms 0 max_zone_C NA
