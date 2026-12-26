@@ -1,0 +1,208 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>机坪实验室 · XT32</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#101c2c;color:#ecf5fc;font:15px/1.6 system-ui;max-width:1250px;padding:2vw}header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}small{letter-spacing:2px;color:#55d9d5}h1{font-size:clamp(20px,3vw,31px);margin:0 0 12px}button,select{background:#233952;color:white;border:1px solid #3d556f;border-radius:7px;padding:7px 12px;font:inherit;cursor:pointer}button:hover,.on{background:#09686e}canvas{display:block;width:100%;touch-action:none;cursor:grab;border-radius:12px;margin:14px 0}input{accent-color:#34c9ca;width:160px}b{color:#73e7da}p{color:#afc1d4}aside{padding:10px 15px;background:#20324a;border-radius:8px;margin:12px 0}footer{justify-content:space-between}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:9px;border-bottom:1px solid #35475b}
+</style>
+<header><div><small>APRON　/　04　　双雷达 · 几何仿真</small><h1>A320 量级客机 × 无杆牵引车</h1></div><div>禾赛 PandarXT-32　<b>10 Hz</b>　/　32 线</div></header>
+<nav><button id=all>整机</button><button id=gear>起落架</button><button id=lift>抱轮机构</button><button id=above>俯视</button><select id=mode><option value=dual>双雷达</option><option value=one>单雷达</option><option value=loss>丢点 65%</option><option value=turn>转弯 12°/s</option><option value=block>障碍物</option><option value=bias>共同偏装 2°</option></select><button id=cloud>点云叠加</button><button id=only>仅点云</button><button id=solid>实体</button></nav>
+<canvas width=1400 height=750 id=c></canvas>
+<footer><nav>机身角 <input type=range min=-60 max=60 step=20 value=20 id=angle><b id=deg></b></nav>拖动旋转 · 滚轮缩放　<span id=info></span></footer>
+<aside id=record></aside>
+<nav><button id=save>导出 OBJ</button><button id=points>导出本帧 CSV</button><span>青色为左雷达，橙色为右雷达。点云叠加采用透视显示，可穿过实体。</span></nav>
+<p>参考公开尺寸重建，非制造商 CAD。角度滑块为预设工况，不代表允许牵引范围。OBJ 为零角双对象，点云为所选角度第一组种子。转弯使用逐束相对旋转，不含整车动力学。</p>
+<h2>每组 21 帧　/　绝对误差门槛 1.5°</h2><div id=stats></div>
+<script>
+// metres. x aft, y left looking aft. Each mesh is in its own rigid frame.
+const {sin,cos,PI,sqrt,min,max,abs}=Math, rad=PI/180;
+let air=[],truck=[],cart=[],mesh=air;
+function tri(a,b,c,color){mesh.push([a,b,c,color])}
+function quad(a,b,c,d,k){tri(a,b,c,k);tri(a,c,d,k)}
+function loft(rings,k){
+ for(let j=1;j<rings.length;j++){
+  let a=rings[j-1],b=rings[j];
+  for(let i=0;i<a.length;i++){let l=(i+1)%a.length;quad(a[i],a[l],b[l],b[i],k)}
+ }
+ for(let a of [rings[0],rings.at(-1)])for(let j=2;j<a.length;j++)tri(a[0],a[j-1],a[j],k)
+}
+function tube(axis,x,y,z,r,len,k,n=16){
+ loft([-1,1].map(s=>Array.from({length:n},(_,i)=>{
+ let p=[x,y,z],a=i*2*PI/n;p[axis]+=s*len/2;p[(axis+1)%3]+=r*cos(a);p[(axis+2)%3]+=r*sin(a);return p})),k)
+}
+function box(x,y,z,l,w,h,k){
+ loft([-1,1].map(s=>[[-1,-1],[-1,1],[1,1],[1,-1]].map(([u,v])=>[x+u*l/2,y+v*w/2,z+s*h/2])),k)
+}
+const white='#e0edf5',blue='#1767ae',navy='#153558',glass='#163b50',metal='#8ea3b5',tyre='#202834',gold='#ffa91d';
+const sections=[[-5.07,.08,3.58],[-4.7,.72,3.62],[-3.7,1.32,3.8],[-2.3,1.77,4],[-.5,1.975,4.16],[21,1.975,4.16],[24,1.84,4.25],[27,1.37,4.57],[30,.65,5.05],[32.5,.18,5.4]];
+loft(sections.map(([x,r,z])=>Array.from({length:32},(_,i)=>[x,r*cos(i*PI/16),z+r*sin(i*PI/16)])),white);
+for(let s of [-1,1]){
+ for(let x=.5;x<21;x+=.55)box(x,s*1.956,4.44,.26,.035,.32,glass)
+ box(10.7,s*1.81,3.37,21,.09,.26,blue);
+ quad([-4.14,s*.10,4.69],[-3.7,s*1.01,4.61],[-2.66,s*1.46,4.94],[-3.37,s*.14,5.29],glass)
+ function foil(x,y,z,l,h){return [[x,y*s,z],[x+.25*l,y*s,z+h],[x+l,y*s,z],[x+.25*l,y*s,z-h]]}
+ loft([foil(7,1,3.05,8,.56),foil(11,6,3.36,5,.34),foil(17,17.9,4.65,1.6,.09)],'#bacbd8')
+ loft([foil(17,17.9,4.65,1.6,.09),foil(18,17.89,6.5,.65,.05)],blue)
+ loft([foil(25.7,.35,5.1,5,.28),foil(29.8,6.2,5.8,1.8,.1)],white)
+ let y=s*5.84;
+ box(10.2,y,2.96,2.95,.42,1.06,metal);
+ tube(0,9.05,y,1.87,1.23,3.6,blue,28);
+ tube(0,7.27,y,1.87,1.235,.15,white,28);
+ tube(0,7.18,y,1.87,1.09,.07,tyre,28);
+ tube(0,7.13,y,1.87,.21,.09,metal);
+ tube(0,11.14,y,1.87,.71,.66,navy);
+ let g=s*3.795;
+ tube(2,12.64,g,1.78,.13,2.5,metal);
+ tube(2,12.64,g,2.49,.17,.63,white);
+ tube(1,12.64,g,.57,.135,1.16,metal);
+ for(let v of [-1,1]){
+  tube(1,12.64,g+v*.455,.57,.57,.39,tyre,24)
+  tube(1,12.64,g+v*.455,.57,.29,.41,metal)
+ }
+ tube(1,0,s*.25,.62,.36,.23,tyre,24)
+ tube(1,0,s*.25,.62,.18,.24,metal)
+}
+tube(2,0,0,1.68,.11,2.12,metal)
+loft([-.13,.13].map(y=>[[22,y,5.45],[28.9,y,11.76],[31,y,11.76],[30,y,5.02]]),blue)
+mesh=truck
+box(-3.87,0,.66,5.46,3.5,.72,gold)
+box(-4.88,0,1.42,2.48,2.85,1.28,gold)
+box(-4.88,0,1.64,2.5,2.89,.7,glass)
+box(-4.88,0,2.1,2.61,3,.13,gold)
+box(-6.52,0,.58,.16,3.42,.33,navy)
+box(0,0,.18,1.62,1.43,.16,metal)
+for(let s of [-1,1]){
+ box(-.05,s*1.24,.65,2.6,1.02,.86,gold)
+ box(-.1,s*.77,.53,1.6,.17,.59,navy)
+ for(let x of [-5.07,-1.42]){
+  let y=s*(x<-3?1.4325:1.5475)
+  tube(1,x,y,.56,.56,.415,tyre,22);tube(1,x,y,.56,.31,.44,metal)
+ }
+ box(-6.601,s*1.23,.71,.025,.32,.17,white)
+ box(-4.9,s*1.45,1.66,.088,.045,.8,gold)
+ box(.99,s*1.47,1.18,.15,.15,.2,navy)
+ tube(2,.99,s*1.47,1.34,.06,.12,'#05bfc5')
+}
+mesh=cart;box(6,1.8,1.18,1.72,2.55,2.36,'#e96940')
+function rot(p,a){return [cos(a)*p[0]-sin(a)*p[1],sin(a)*p[0]+cos(a)*p[1],p[2]]}
+function sub(a,b){return a.map((x,i)=>x-b[i])}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+function tree(f){
+ let l=[Infinity,Infinity,Infinity],h=l.map(x=>-x);
+ for(let t of f)for(let j=0;j<3;j++)for(let k=0;k<3;k++){l[k]=min(l[k],t[j][k]);h[k]=max(h[k],t[j][k])}
+ if(f.length<=6)return {l,h,f:f.map(([a,b,c])=>[a,sub(b,a),sub(c,a)])}
+ let d=sub(h,l),k=d.indexOf(max(...d)),m=f.length>>1;
+ const key=t=>t[0][k]+t[1][k]+t[2][k];f.sort((a,b)=>key(a)-key(b));
+ return {l,h,a:tree(f.slice(0,m)),b:tree(f.slice(m))}
+}
+function ray(node,o,v,id,t){
+ let lo=.05,hi=t
+ for(let j=0;j<3;j++){
+  let a=(node.l[j]-o[j])*id[j],b=(node.h[j]-o[j])*id[j]
+  lo=max(lo,min(a,b));hi=min(hi,max(a,b));if(hi<lo)return t
+ }
+ if(!node.f)return ray(node.b,o,v,id,ray(node.a,o,v,id,t))
+ for(let [a,b,c] of node.f){
+  let p=cross(v,c),d=dot(b,p);if(abs(d)<1e-10)continue;
+  let s=sub(o,a),u=dot(s,p)/d;if(u<0||u>1)continue
+  let q=cross(s,b),w=dot(v,q)/d;if(w<0||u+w>1)continue
+  let z=dot(c,q)/d;if(z>.05&&z<t)t=z
+ }
+ return t
+}
+const A=tree(air.slice()),T=tree(truck.filter(t=>t[3]!='#05bfc5')),C=tree(cart.slice())
+function hit(n,o,v,t){return ray(n,o,v,v.map(x=>1/(x||1e-15)),t)}
+function scan(angle,mode='dual',seed=1,full=false){
+ function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ let out=[]
+ for(let sign of (mode=='one'?[1]:[1,-1])){
+  let o=[.99,1.47*sign,1.34],phase=rand()*2*PI
+  for(let i=0;i<2000;i++)for(let n=0;n<32;n++){
+   let t=(50*i+1.512*n+.368)*1e-6,a=phase-20*PI*t,e=(15-n)*rad
+   let v=[cos(a)*cos(e),sin(a)*cos(e),sin(e)]
+   if(!full&&(v[0]<-.45||abs(e)>.15))continue
+   let beta=(angle+(mode=='turn'?12*(t-.05):0))*rad
+   let d=hit(T,o,v,v[2]<0?min(32,-o[2]/v[2]):32)
+   if(mode=='block')d=hit(C,o,v,d)
+   d=hit(A,rot(o,-beta),rot(v,-beta),d)
+   if(d>=32||rand()<(mode=='loss'?.65:.05))continue
+   d+=.02*sqrt(-2*Math.log(1-rand()))*cos(2*PI*rand())
+   let r=rot(v,mode=='bias'?2*rad:0)
+   out.push([o[0]+r[0]*d,o[1]+r[1]*d,o[2]+r[2]*d,sign,t,n+1])
+  }
+ }
+ return out
+}
+function obj(){
+ let lines=[],j=1
+ for(let [name,m] of [['aircraft',air],['tractor',truck]]){
+  lines.push('o '+name)
+  for(let [a,b,c] of m){
+   for(let p of [a,b,c])lines.push('v '+p.map(x=>x.toFixed(5)).join(' '))
+   lines.push('f '+j+' '+(j+1)+' '+(j+2));j+=3
+  }
+ }
+ return lines.join('\n')
+}
+if(typeof module!='undefined')module.exports={scan,obj,air,truck,ray,tree}
+
+const data=[["one", "-60", "700", "34145", "1825", "3", "accepted", "-59.997396010065884", "0.0026039899341157025"], ["one", "-60", "701", "34250", "1855", "3", "accepted", "-59.9897743255933", "0.010225674406697749"], ["one", "-60", "702", "34222", "1854", "3", "accepted", "-59.980541726465916", "0.01945827353408447"], ["one", "-40", "800", "34573", "2086", "3", "accepted", "-39.97793137713001", "0.022068622869987564"], ["one", "-40", "801", "34657", "2095", "3", "accepted", "-39.98426870773119", "0.015731292268810648"], ["one", "-40", "802", "34512", "2069", "3", "accepted", "-39.99496594040414", "0.005034059595857343"], ["one", "-20", "900", "34927", "2374", "3", "accepted", "-19.988483985465585", "0.011516014534414865"], ["one", "-20", "901", "34986", "2389", "3", "accepted", "-19.99651139315676", "0.003488606843241371"], ["one", "-20", "902", "35060", "2402", "3", "accepted", "-20.000615657474047", "0.0006156574740465715"], ["one", "0", "1000", "35553", "2814", "3", "accepted", "0.0009629794970653098", "0.0009629794970653098"], ["one", "0", "1001", "35495", "2780", "3", "accepted", "-0.011250319569729267", "0.011250319569729267"], ["one", "0", "1002", "35502", "2793", "3", "accepted", "0.009892932520210146", "0.009892932520210146"], ["one", "20", "1100", "35777", "3122", "3", "accepted", "20.027499942384114", "0.027499942384114462"], ["one", "20", "1101", "35809", "3088", "3", "accepted", "20.005954246529193", "0.0059542465291926305"], ["one", "20", "1102", "35819", "3095", "3", "accepted", "20.02936532816547", "0.02936532816546844"], ["one", "40", "1200", "36024", "3366", "3", "accepted", "39.98570944056998", "0.014290559430023109"], ["one", "40", "1201", "35974", "3338", "3", "accepted", "39.99070384696875", "0.009296153031250753"], ["one", "40", "1202", "35909", "3327", "3", "accepted", "39.988035714777176", "0.01196428522282389"], ["one", "60", "1300", "35913", "3382", "3", "accepted", "59.990954938044034", "0.009045061955966105"], ["one", "60", "1301", "36011", "3422", "3", "accepted", "60.02629539279349", "0.026295392793493022"], ["one", "60", "1302", "36030", "3407", "3", "accepted", "60.009529194731485", "0.009529194731484836"], ["dual", "-60", "700", "70144", "5231", "4", "accepted", "-59.99228153776373", "0.0077184622362693744"], ["dual", "-60", "701", "70324", "5267", "4", "accepted", "-59.98955562312083", "0.010444376879171102"], ["dual", "-60", "702", "70136", "5252", "4", "accepted", "-59.98259767109777", "0.017402328902228703"], ["dual", "-40", "800", "70505", "5446", "4", "accepted", "-39.986837837012494", "0.01316216298750561"], ["dual", "-40", "801", "70658", "5444", "4", "accepted", "-39.99530453625353", "0.004695463746472228"], ["dual", "-40", "802", "70541", "5426", "4", "accepted", "-40.002878884728936", "0.0028788847289362707"], ["dual", "-20", "900", "70640", "5459", "4", "accepted", "-20.008862437242737", "0.008862437242736831"], ["dual", "-20", "901", "70763", "5488", "4", "accepted", "-20.009599218881295", "0.009599218881295002"], ["dual", "-20", "902", "70796", "5490", "4", "accepted", "-20.005819263938083", "0.0058192639380827416"], ["dual", "0", "1000", "71111", "5609", "4", "accepted", "-0.0012816660761507343", "0.0012816660761507343"], ["dual", "0", "1001", "70946", "5575", "4", "accepted", "-0.012038534943784948", "0.012038534943784948"], ["dual", "0", "1002", "71106", "5607", "4", "accepted", "0.0026142550810804824", "0.0026142550810804824"], ["dual", "20", "1100", "70725", "5516", "4", "accepted", "20.01152129295778", "0.011521292957780815"], ["dual", "20", "1101", "70823", "5498", "4", "accepted", "19.997985371506925", "0.002014628493075321"], ["dual", "20", "1102", "70821", "5467", "4", "accepted", "20.014764829650204", "0.014764829650204092"], ["dual", "40", "1200", "70599", "5446", "4", "accepted", "39.98811204720014", "0.011887952799860102"], ["dual", "40", "1201", "70558", "5416", "4", "accepted", "39.997649955282796", "0.002350044717204014"], ["dual", "40", "1202", "70488", "5407", "4", "accepted", "39.991557152463066", "0.008442847536933584"], ["dual", "60", "1300", "70119", "5224", "4", "accepted", "59.99981315380585", "0.00018684619414699455"], ["dual", "60", "1301", "70203", "5266", "4", "accepted", "60.004156594825126", "0.004156594825126092"], ["dual", "60", "1302", "70253", "5259", "4", "accepted", "60.006895121241655", "0.006895121241655033"], ["loss", "-60", "700", "25841", "1911", "3", "accepted", "-59.992545188467744", "0.00745481153225569"], ["loss", "-60", "701", "25918", "1951", "3", "accepted", "-60.0236251495894", "0.02362514958939954"], ["loss", "-60", "702", "25908", "1894", "5", "accepted", "-60.00059181993893", "0.0005918199389327583"], ["loss", "-40", "800", "25946", "1971", "3", "accepted", "-40.03944556175651", "0.039445561756508596"], ["loss", "-40", "801", "26049", "1935", "3", "accepted", "-39.99239002951355", "0.007609970486448958"], ["loss", "-40", "802", "26125", "2020", "3", "accepted", "-39.99612646052236", "0.0038735394776381327"], ["loss", "-20", "900", "25917", "2006", "2", "accepted", "-19.975962924264405", "0.024037075735595437"], ["loss", "-20", "901", "26062", "2032", "3", "accepted", "-19.988374238989962", "0.01162576101003765"], ["loss", "-20", "902", "26319", "1978", "2", "accepted", "-19.985238117366684", "0.014761882633315793"], ["loss", "0", "1000", "26282", "2104", "3", "accepted", "-0.030583204078071132", "0.030583204078071132"], ["loss", "0", "1001", "26260", "2109", "3", "accepted", "0.007844389864908312", "0.007844389864908312"], ["loss", "0", "1002", "26137", "2075", "2", "accepted", "0.006911947377892712", "0.006911947377892712"], ["loss", "20", "1100", "26125", "2063", "3", "accepted", "20.0225885392792", "0.02258853927920157"], ["loss", "20", "1101", "26360", "2083", "4", "accepted", "20.002572122877268", "0.002572122877268157"], ["loss", "20", "1102", "26400", "2074", "2", "accepted", "20.044680886033944", "0.04468088603394449"], ["loss", "40", "1200", "25761", "2007", "3", "accepted", "39.99158761667508", "0.008412383324916561"], ["loss", "40", "1201", "26078", "2024", "3", "accepted", "39.98041718981116", "0.019582810188836675"], ["loss", "40", "1202", "25949", "2017", "3", "accepted", "39.99776999465994", "0.002230005340059904"], ["loss", "60", "1300", "25925", "1985", "2", "accepted", "60.00786366782297", "0.007863667822967102"], ["loss", "60", "1301", "25791", "1916", "2", "accepted", "59.95992905816964", "0.040070941830357754"], ["loss", "60", "1302", "25884", "1929", "2", "accepted", "59.95430480672541", "0.045695193274589485"], ["turn", "-60", "700", "70103", "5226", "4", "accepted", "-59.953628991690394", "0.046371008309606054"], ["turn", "-60", "701", "70281", "5247", "4", "accepted", "-59.68075220635723", "0.31924779364276645"], ["turn", "-60", "702", "70118", "5240", "4", "accepted", "-59.88134263026255", "0.11865736973744845"], ["turn", "-40", "800", "70468", "5412", "4", "accepted", "-39.74904313086574", "0.2509568691342565"], ["turn", "-40", "801", "70629", "5478", "4", "accepted", "-39.81715114202556", "0.18284885797444161"], ["turn", "-40", "802", "70531", "5438", "2", "geometry", "", ""], ["turn", "-20", "900", "70600", "5469", "2", "geometry", "", ""], ["turn", "-20", "901", "70713", "5473", "4", "accepted", "-19.866982841235334", "0.13301715876466602"], ["turn", "-20", "902", "70753", "5483", "4", "accepted", "-19.8235964283969", "0.1764035716030996"], ["turn", "0", "1000", "71043", "5546", "4", "accepted", "0.19720484493389914", "0.19720484493389914"], ["turn", "0", "1001", "70959", "5490", "3", "geometry", "", ""], ["turn", "0", "1002", "71165", "5640", "3", "geometry", "", ""], ["turn", "20", "1100", "70773", "5511", "2", "geometry", "", ""], ["turn", "20", "1101", "70768", "5479", "2", "geometry", "", ""], ["turn", "20", "1102", "70794", "5483", "4", "accepted", "20.164262281230695", "0.16426228123069464"], ["turn", "40", "1200", "70648", "5466", "2", "geometry", "", ""], ["turn", "40", "1201", "70509", "5385", "4", "accepted", "40.13763775706291", "0.1376377570629117"], ["turn", "40", "1202", "70482", "5392", "3", "geometry", "", ""], ["turn", "60", "1300", "70074", "5211", "4", "accepted", "60.05829158605967", "0.05829158605966711"], ["turn", "60", "1301", "70172", "5238", "4", "accepted", "60.02387043645648", "0.023870436456476796"], ["turn", "60", "1302", "70187", "5215", "4", "accepted", "60.108335333875885", "0.10833533387588545"], ["block", "-60", "700", "75079", "9790", "4", "accepted", "-59.98474784241338", "0.015252157586623127"], ["block", "-60", "701", "75246", "9871", "4", "accepted", "-59.99302282391167", "0.006977176088327042"], ["block", "-60", "702", "75035", "9825", "4", "accepted", "-60.004949072044624", "0.004949072044624359"], ["block", "-40", "800", "74792", "9685", "4", "accepted", "-39.99717208218689", "0.002827917813107206"], ["block", "-40", "801", "74955", "9720", "4", "accepted", "-40.01308167155706", "0.013081671557060304"], ["block", "-40", "802", "74855", "9684", "4", "accepted", "-39.98531228048719", "0.014687719512807007"], ["block", "-20", "900", "72532", "8388", "4", "accepted", "-20.0169930908575", "0.016993090857500448"], ["block", "-20", "901", "72634", "8415", "4", "accepted", "-20.02557018087045", "0.025570180870449377"], ["block", "-20", "902", "72686", "8414", "4", "accepted", "-20.00672359762335", "0.006723597623349065"], ["block", "0", "1000", "73007", "8841", "3", "geometry", "", ""], ["block", "0", "1001", "72811", "8755", "3", "geometry", "", ""], ["block", "0", "1002", "72974", "8763", "3", "geometry", "", ""], ["block", "20", "1100", "73136", "8506", "4", "accepted", "20.011506685265992", "0.01150668526599219"], ["block", "20", "1101", "73245", "8524", "4", "accepted", "20.012739639136132", "0.012739639136132297"], ["block", "20", "1102", "73236", "8496", "4", "accepted", "20.013647784082675", "0.013647784082674974"], ["block", "40", "1200", "72154", "8556", "3", "geometry", "", ""], ["block", "40", "1201", "72138", "8560", "3", "geometry", "", ""], ["block", "40", "1202", "72088", "8564", "3", "geometry", "", ""], ["block", "60", "1300", "72724", "8460", "4", "accepted", "59.99489467739925", "0.005105322600748252"], ["block", "60", "1301", "72838", "8499", "4", "accepted", "60.006409602509656", "0.006409602509656054"], ["block", "60", "1302", "72832", "8496", "4", "accepted", "60.0064908368816", "0.006490836881603457"], ["bias", "-60", "700", "70144", "5233", "3", "geometry", "", ""], ["bias", "-60", "701", "70324", "5271", "2", "geometry", "", ""], ["bias", "-60", "702", "70136", "5255", "4", "accepted", "-58.11677572378689", "1.883224276213113"], ["bias", "-40", "800", "70505", "5460", "4", "accepted", "-38.14162541599647", "1.8583745840035277"], ["bias", "-40", "801", "70658", "5453", "3", "geometry", "", ""], ["bias", "-40", "802", "70541", "5440", "3", "geometry", "", ""], ["bias", "-20", "900", "70640", "5465", "3", "geometry", "", ""], ["bias", "-20", "901", "70763", "5495", "4", "accepted", "-18.187625180576894", "1.8123748194231055"], ["bias", "-20", "902", "70796", "5499", "3", "geometry", "", ""], ["bias", "0", "1000", "71111", "5612", "3", "geometry", "", ""], ["bias", "0", "1001", "70946", "5578", "3", "geometry", "", ""], ["bias", "0", "1002", "71106", "5601", "3", "geometry", "", ""], ["bias", "20", "1100", "70725", "5526", "4", "accepted", "21.861691361854536", "1.861691361854536"], ["bias", "20", "1101", "70823", "5503", "4", "accepted", "21.841764012518112", "1.8417640125181123"], ["bias", "20", "1102", "70821", "5477", "3", "geometry", "", ""], ["bias", "40", "1200", "70599", "5434", "2", "geometry", "", ""], ["bias", "40", "1201", "70558", "5402", "2", "geometry", "", ""], ["bias", "40", "1202", "70488", "5403", "2", "geometry", "", ""], ["bias", "60", "1300", "70119", "5207", "2", "geometry", "", ""], ["bias", "60", "1301", "70203", "5250", "3", "geometry", "", ""], ["bias", "60", "1302", "70253", "5241", "2", "geometry", "", ""]];
+const $=s=>document.getElementById(s),canvas=$('c'),ctx=canvas.getContext('2d'),W=1400,H=750;
+let yaw=.74,el=.43,scale=28,focus=[12,0,2],style=0,cloud=[],ticket=0;
+function draw(){
+ const a=+$('angle').value*rad,mode=$('mode').value,[X,Y,Z]=rot(focus,a)
+ function project([x,y,z]){
+  x-=X;y-=Y;z-=Z;let u=x*sin(yaw)+y*cos(yaw),v=x*cos(yaw)-y*sin(yaw);
+  return [W*.5+u*scale,H*.5-scale*(v*sin(el)+z*cos(el)),z*sin(el)-v*cos(el)]
+ }
+ ctx.fillStyle=style==2?'#0d2236':'#bcc8d1';ctx.fillRect(0,0,W,H)
+ function poly(p,col,stroke=0){
+  ctx.beginPath();for(let q of p){let [x,y]=project(q);ctx.lineTo(x,y)}
+  if(stroke){ctx.strokeStyle=col;ctx.lineWidth=stroke;ctx.stroke()}else{ctx.fillStyle=col;ctx.fill()}
+ }
+ for(let j=-60;j<=60;j+=5)for(let axis of [0,1])poly(axis?[[j,-70,0],[j,70,0]]:[[-70,j,0],[70,j,0]],style==2?'#254056':'#9dacb6',1)
+ if(style!=2){
+  for(let j of [-20,20])poly([[-55,j,0],[55,j,0]],'#f7f8ef',4)
+  poly([[-60,0,0],[60,0,0]],'#f1bd3c',5)
+  for(let x=-55;x<50;x+=3)poly([[x,-9,0],[x+1.5,-9,0]],'#f7f8ef',4)
+  const faces=[...air.map(([u,v,w,k])=>[rot(u,a),rot(v,a),rot(w,a),k]),...truck,...(mode=='block'?cart:[])]
+  for(let [u,v,w] of faces)poly([u,v,w].map(([x,y,z])=>[x+.4*z,y+.35*z,0]),'#8c9fae')
+  let im=ctx.getImageData(0,0,W,H),pixels=im.data,depth=new Float32Array(W*H).fill(-Infinity)
+  for(let [u,v,w,k] of faces){
+   let n=cross(sub(v,u),sub(w,u)),b=.56+.51*abs(dot(n,[-.35,-.38,.85]))/(Math.hypot(...n)||1)
+   let color=parseInt(k.slice(1),16),R=(color>>16)*b,G=((color>>8)&255)*b,B=(color&255)*b
+   let [p,q,r]=[u,v,w].map(project).sort((a,b)=>a[1]-b[1])
+   for(let j=max(0,Math.ceil(p[1]));j<min(H,r[1]);j++){
+    let l=j<q[1]?p:q,h=j<q[1]?q:r,t=(j-l[1])/(h[1]-l[1]),s=(j-p[1])/(r[1]-p[1])
+    let x=l[0]+(h[0]-l[0])*t,z=l[2]+(h[2]-l[2])*t,x2=p[0]+(r[0]-p[0])*s,z2=p[2]+(r[2]-p[2])*s
+    for(let i=max(0,Math.ceil(min(x,x2)));i<min(W,max(x,x2));i++){
+     let f=j*W+i,d=z+(i-x)/(x2-x)*(z2-z)
+     if(d>depth[f]){depth[f]=d;pixels[4*f]=R;pixels[4*f+1]=G;pixels[4*f+2]=B}
+    }
+   }
+  }
+  ctx.putImageData(im,0,0)
+ }
+ if(style)for(let p of cloud){
+  if(p[2]<.06&&style===1)continue
+  let [x,y]=project(p);ctx.fillStyle=p[3]>0?'#06e6df':'#ff8944';ctx.fillRect(x,y,2,2)
+ }
+ ctx.fillStyle='#122a42';ctx.fillRect(22,21,320,48);ctx.fillStyle='white';ctx.font='bold 21px sans-serif';ctx.fillText('β  '+$('angle').value+'°     /     '+$('mode').selectedOptions[0].text,42,53)
+}
+function update(){
+ let m=$('mode').value,a=+$('angle').value,row=data.find(r=>r[0]==m&&+r[1]==a)
+ $('deg').textContent=a+'°';$('record').textContent='种子 '+row[2]+'　｜　首回波 '+row[3]+' 点　｜　候选 '+row[5]+'　｜　估计 '+(row[7]?Number(row[7]).toFixed(3)+'°　｜　误差 '+Number(row[8]).toFixed(3)+'°':'拒绝输出')
+ let id=++ticket;cloud=[];draw();$('info').textContent='生成扫描…';$('points').disabled=true
+ setTimeout(()=>{if(ticket!=id)return;cloud=scan(a,m,+row[2],true);$('info').textContent='扫描 '+cloud.length+' 点';$('points').disabled=false;draw()},60)
+}
+function view(y,e,s,p){yaw=y;el=e;scale=s;focus=p;draw()}
+$('all').onclick=()=>view(.74,.43,28,[12,0,2]);$('gear').onclick=()=>view(.42,.09,83,[12.64,0,1.5]);$('above').onclick=()=>view(PI/2,PI/2,18,[12,0,0]);$('lift').onclick=()=>view(2.52,.21,133,[0,0,1.2])
+$('mode').onchange=$('angle').oninput=update
+for(let [id,n] of [['cloud',1],['only',2],['solid',0]])$(id).onclick=()=>{style=n;draw()}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{if(e.buttons){yaw+=e.movementX*.008;el=min(PI/2,max(.02,el+.007*e.movementY));draw()}}
+canvas.onwheel=e=>{e.preventDefault();scale=max(9,min(240,scale*Math.exp(-e.deltaY*.001)));draw()}
+function download(name,text){let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([text]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+$('save').onclick=()=>download('assembly.obj',obj())
+$('points').onclick=()=>download($('mode').value+'_'+$('angle').value+'.csv','x,y,z,side,t_s,channel\n'+cloud.map(p=>p.join(',')).join('\n'))
+$('stats').innerHTML='<table><tr><th>工况</th><th>合格</th><th>超差</th><th>拒绝</th><th>最大有效误差</th></tr>'+[...$('mode').options].map(o=>{let g=data.filter(r=>r[0]==o.value),d=g.filter(r=>r[8]).map(r=>+r[8]),b=d.filter(v=>v>1.5).length;return '<tr>'+[o.text,d.length-b,b,g.length-d.length,d.length?max(...d).toFixed(3)+'°':'—'].map(x=>'<td>'+x+'</td>').join('')+'</tr>'}).join('')+'</table>'
+update()
+</script></html>
