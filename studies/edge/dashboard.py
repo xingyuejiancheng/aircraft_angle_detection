@@ -8,11 +8,13 @@ names={'holdout':'04  移动车辆遮挡 · 4 mm','normal':'01  参考安装 · 
 for m in ['shared','fault','night','wet']:
  if Path('alt_'+m+'.csv').exists() and len(get('alt_'+m+'.csv').splitlines())==len(get(m+'.csv').splitlines()):
     names['alt_'+m]='4 mm · '+names[m][4:]
+names['extra']='12  2.8 mm 探索对照'
 sets={}
 for name,label in names.items():
  rows=data(name)
  lens=4 if name in ['holdout','challenge','wide','revised'] or name.startswith('alt_') else 6
  mount=14 if lens==6 else (22 if name=='wide' else 23)
+ if name=='extra':lens,mount=2.8,32
  media=[];logs=[]
  def fmt(x):return round(float(x),5) if math.isfinite(float(x)) else None
  for i,r in enumerate(rows):
@@ -27,7 +29,7 @@ for name,label in names.items():
     media.append([enc(buf.getvalue()),enc(pts.tobytes())])
  n=sum(z[2] is not None for z in logs)
  bad=sum(z[2] is not None and abs(z[2]-z[0])>1.5 for z in logs)
- sets[name]=dict(label=label,rows=logs,media=media,cross=name in ['stress','challenge','holdout'],optic=f'{lens} mm · ±{mount}°',notes=f'{n}/{len(rows)} 帧通过双侧图像复核，其中 {bad} 帧误差超过 1.5°。这里展示加车身基准检查之前的结果。')
+ sets[name]=dict(label=label,rows=logs,media=media,cross=name in ['stress','challenge','holdout','extra'],optic=f'{lens} mm · ±{mount}°',notes=f'{n}/{len(rows)} 帧通过双侧图像复核，其中 {bad} 帧误差超过 1.5°。这里展示加车身基准检查之前的结果。')
 groups=[[],[],[]]
 for line in get('mesh.txt').splitlines():
  a=list(map(float,line.split()))
