@@ -1,0 +1,10 @@
+scenario,n,checked,wrong_checked,guarded,wrong_guarded,guarded_p95,longest_gap_s
+ref_aligned,45,40,40,0,0,,4.5
+ref_covered,45,40,40,0,0,,4.5
+ref_moved,45,40,40,40,40,1.872,0.3
+alt_shared,45,45,45,0,0,,4.5
+alt_fault,300,120,0,120,0,0.0587,6.0
+alt_night,100,0,0,0,0,,10.0
+alt_wet,110,110,0,0,0,,11.0
+challenge,300,231,0,231,0,0.2057,4.0
+extra,300,277,0,277,0,0.2009,1.5
