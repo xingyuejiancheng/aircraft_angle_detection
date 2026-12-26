@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>牵引姿态 ｜ 三维试验审查</title>
+<style>
+*{box-sizing:border-box}body{background:#eef2f5;color:#173249;font:15px/1.65 system-ui;margin:auto;max-width:1240px;padding:3vw}
+header{border-top:5px solid #147576;padding-top:16px}h1{font-size:clamp(24px,4vw,40px);margin:.2em 0}h2{font-size:19px;margin:0 0 10px}small{letter-spacing:2px;color:#147576;font-weight:bold}section{background:white;padding:22px;margin-top:18px;border-radius:12px;overflow:auto}button,select{font:inherit;background:#edf4f5;border:none;color:#135f68;padding:7px 12px;border-radius:5px;cursor:pointer;margin:3px}button:hover{background:#c1e6e6}canvas{display:block;width:100%;margin:10px 0;border-radius:8px}#scene{touch-action:none;cursor:grab}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid #dae4ec;padding:8px}td:first-child,th:first-child{text-align:left}tr:hover{background:#eef6fc}.fail{background:#ffe4dc;color:#a23114;font-weight:bold}.ok{color:#006963}b{color:#006963}.grid{display:grid;grid-template-columns:2fr 1fr;gap:18px}p{margin:.5em 0}#detail{background:#edf4f5;padding:10px}input{width:100%}@media(max-width:740px){.grid{display:block}section{padding:12px}}
+</style>
+<header><small>GROUND OPS　 /　RIG 03　 ·　离线评审</small><h1>飞机与牵引车的相对航向</h1>1,400 帧　 /　 两档采样　 /　 三组安装位置　 /　 实验室几何模型</header>
+<section class=grid><div><h2>01　检查一帧点云</h2><div id=buttons></div><canvas width=920 height=560 id=scene></canvas>
+拖动旋转 · 滚轮缩放　<button id=topview>俯视</button><button id=reset>复位</button><button id=toggle>切换结构</button></div>
+<div><h2>高密度档　·　低位</h2><div id=detail></div>
+<p>青点为经过高度及前向裁剪后抽样的三维首回波，粉圈为拟合候选，黄色为传感器。白色虚线标出机身真值，绿色或红色实线为估计。线框仅用于查看遮挡关系。</p>
+<p>点击「共同偏角」检查两台雷达一起偏装时的危险输出。点击「遮挡」观察缺少另一侧时为何拒绝。</p>
+<p class=fail>未通过全工况零超差门槛。不得用于车辆控制。</p></div></section>
+<section><h2>02　逐帧核对</h2><select id=trace></select><canvas id=chart width=1100 height=255></canvas><input id=pos type=range min=0 value=0><div id=readout></div>
+<p>蓝线是真值，青点为估计，红点为超差，灰叉为拒绝。横轴按样本顺序排列。扫角序列每角重复三次，移动场景由 61 个独立快照组成，无实际时间标尺。</p></section>
+<section><h2>03　安装筛选与独立种子复测</h2><p>格内依次为输出数 / 超差数 / 有输出帧绝对误差 P95（°）。超差指 &gt; 1.5°。点击行内按钮查看对应样本。</p><div id=matrix></div></section>
+<section><h2>04　如何解读</h2>仅轴距与轮距采用 A320-200 参考量级。其余形体、均匀角采样、噪声及故障均为假设。没有真实设备、视觉校验、轮架转角、制动动力学和恶劣天气验证。输出角 β 不代表前轮转向角 δ。两个采样档不能用于承诺具体产品精度。详见 PLAN.md 与 README.md。</section>
+<script>
+const [summary,traces,examples,mounts]=DATA_HERE;
+const $=id=>document.getElementById(id), names={clear:'清晰',single:'单前轮',bogie:'多轴',clutter:'干扰柱',block:'遮挡',wrong:'轮距不符',thin:'细支柱',drop:'丢点 65%',bias:'共同偏角',outage:'一路失效',lost:'断流',bar:'有杆几何',motion:'移动遮挡',low:'低位',mid:'中位',high:'高位'};
+let yaw=.95,el=.72,scale=21,show=true,active='clear';
+const ctx=$('scene').getContext('2d');
+function line(c,a,b,color,w=1){c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+function dot(c,p,r,color){c.fillStyle=color;c.beginPath();c.arc(...p,r,0,Math.PI*2);c.fill()}
+function draw(){
+ let [items,points,centers,truth,value,seed]=examples[active],rad=truth*Math.PI/180;
+ function project([x,y,z]){x-=8*Math.cos(rad);y-=8*Math.sin(rad);return [460+scale*(x*Math.cos(yaw)-y*Math.sin(yaw)),300-scale*((x*Math.sin(yaw)+y*Math.cos(yaw))*Math.sin(el)+z*Math.cos(el))]}
+ let seg=(p,q,color,w)=>line(ctx,project(p),project(q),color,w);
+ ctx.fillStyle='#0d2334';ctx.fillRect(0,0,920,560);
+ for(let i=-40;i<=40;i+=2){seg([i,-40,0],[i,40,0],'#20394a');seg([-40,i,0],[40,i,0],'#20394a')}
+ if(show)for(let [x,y,z,w,d,h,a,t,name] of items){
+ if(name=='ground')continue;
+ let col=({wheel:'#d3e0e4',leg:'#a2b6bd',cart:'#ff956c',tug:'#ffcf86',cab:'#ffcf86'})[name]||'#536f87';
+ let P=([u,v,l])=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a),z+l];
+ let N=t?24:4;
+ function ring(i,s){let u=Math.cos(i*2*Math.PI/N),v=Math.sin(i*2*Math.PI/N);
+ return P(t==1?[u*w/2,v*d/2,s*h/2]:t==2?[u*w/2,s*d/2,v*h/2]:t==3?[s*w/2,u*d/2,v*h/2]:[[1,1],[-1,1],[-1,-1],[1,-1]][i%4].map((j,k)=>j*[w,d][k]/2).concat(s*h/2))}
+ for(let i=0;i<N;i++){for(let s of [-1,1])seg(ring(i,s),ring(i+1,s),col);if(!t||i%6==0)seg(ring(i,1),ring(i,-1),col)}
+ }
+ for(let p of points)dot(ctx,project(p),2,'#3ef2e6');
+ for(let [x,y] of centers){ctx.strokeStyle='#ff88cd';ctx.lineWidth=2;ctx.beginPath();ctx.arc(...project([x,y,1.8]),8,0,7);ctx.stroke()}
+ for(let s of [-1,1])dot(ctx,project([.68,.92*s,.68]),6,'#ffd14d');
+ ctx.setLineDash([7,6]);seg([0,0,0],[18*Math.cos(rad),18*Math.sin(rad),0],'white',2);ctx.setLineDash([]);
+ if(value!==null)seg([0,0,0],[16*Math.cos(value*Math.PI/180),16*Math.sin(value*Math.PI/180),0],Math.abs(value-truth)>1.5?'#ff705b':'#54e899',3);
+ $('detail').innerHTML=names[active]+'　种子 '+seed+'<br>真值 '+truth+'°　估计 '+(value===null?'拒绝':value+'°')+'<br>候选数 '+centers.length;
+}
+for(let key in examples){let b=document.createElement('button');b.textContent=names[key];b.onclick=()=>{active=key;draw()};$('buttons').append(b)}
+$('scene').onpointerdown=e=>$('scene').setPointerCapture(e.pointerId);
+$('scene').onpointermove=e=>{if(e.buttons){yaw+=e.movementX*.009;el=Math.max(.06,Math.min(1.57,el+e.movementY*.01));draw()}};
+$('scene').onwheel=e=>{e.preventDefault();scale=Math.min(65,Math.max(9,scale-e.deltaY*.02));draw()};
+$('topview').onclick=()=>{el=Math.PI/2;yaw=0;draw()};$('reset').onclick=()=>{el=.72;yaw=.95;scale=21;draw()};$('toggle').onclick=()=>{show=!show;draw()};draw();
+function chart(){
+ let g=traces[$('trace').value],c=$('chart').getContext('2d'),i=+$('pos').value;
+ let x=k=>65+k*1010/(g.length-1),y=v=>115-v*1.3;
+ c.clearRect(0,0,1100,255);c.font='16px system-ui';
+ for(let t of [-75,-45,0,45,75]){line(c,[55,y(t)],[1090,y(t)],'#dbe5e6');c.fillStyle='#476079';c.fillText(t+'°',6,y(t)+5)}
+ g.forEach(([a,b],k)=>{if(k)line(c,[x(k-1),y(g[k-1][0])],[x(k),y(a)],'#3673c9',2);
+ if(b===null){c.fillStyle='#8997a6';c.fillText('×',x(k)-5,240)}else dot(c,[x(k),y(b)],4,Math.abs(a-b)>1.5?'#db4b2b':'#00937e')});
+ line(c,[x(i),0],[x(i),248],'#b2823a',1.5);
+ let [a,b,seed,state,n]=g[i];$('readout').textContent='第 '+(i+1)+' / '+g.length+' 帧　真值 '+a+'°　估计 '+(b===null?'拒绝':b+'°')+'　候选 '+n+'　'+state+'　种子 '+seed;
+}
+function pick(k){$('trace').value=k;$('pos').max=traces[k].length-1;$('pos').value=0;chart()}
+let group={};
+for(let r of summary){let [p,m,h,s,n,count,bad,q]=r,k=r.slice(0,4).join('/'),label=p=='screen'?'筛选 · '+names[h]:'复测 · '+names[s];
+ $('trace').add(new Option(label+' / '+(m=='dense'?'高密度':'低点率')+' / '+names[h],k));
+ let tr=group[label]??=[n];tr[m=='dense'?2:1]='<td><button data-key="'+k+'" class="'+(bad?'fail':'ok')+'">'+count+' / '+bad+' / '+(q??'—')+'</button></td>'}
+$('matrix').innerHTML='<table><tr><th>条件</th><th>每档帧数</th><th>低点率</th><th>高密度</th></tr>'+Object.entries(group).map(([label,[n,a,b]])=>'<tr><td>'+label+'</td><td>'+n+'</td>'+a+b+'</tr>').join('')+'</table>';
+document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{pick(b.dataset.key);$('trace').scrollIntoView({block:'center'})});
+$('trace').onchange=e=>pick(e.target.value);$('pos').oninput=chart;pick('series/dense/low/motion')
+</script></html>
