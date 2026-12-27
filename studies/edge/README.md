@@ -26,20 +26,37 @@
 
 Linux x86-64 测试环境，G++ 14、Node 24、Python 3.12、NumPy 2.3.5、Pillow（需 WebP）。不需要 ROS 或真实传感器，保留相邻 xt32 目录。使用干净工作目录，至少 5 GB 可用临时空间。原始缓存默认保留在脚本打印的临时目录。可视化和 CSV 同名文件将重新生成。
 
+先阅读[工程导读](../../docs/engineering.md)、[开发计划](../../docs/roadmap.md)和[试验模板](../../docs/field-run.md)。下面两条路径任选其一，均从仓库根目录开始。建议在独立检出目录运行，保留仓库中原有的评分表和测试基准。
+
+### 快速检查十帧
+
 ```bash
-cd studies/edge  # 压缩包可直接 cd edge
+set -eu
+cd studies/edge
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install numpy==2.3.5
+node mesh.js
+python path.py
+bash compile.sh
+./sim normal 0 10 4 > demo.bin
+bash board.sh 3
+```
+
+预期最后一行是 `10/10 sensor replay checks passed`。脚本写入 `replay.csv`，与仓库内的 [expected.csv](expected.csv) 对比。请保留原始基准，不要用当前实现重写它。为检查不同平台的一致性，可将同一份 demo.bin 连同这一版 edge 源目录复制到 ARM64 板上，仅执行 `bash board.sh 3`。
+
+### 完整重建
+
+```bash
+set -eu
+cd studies/edge
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install numpy==2.3.5 pillow
 bash all.sh
-# 只生成快速上板样本时可以跳过 all.sh
-node mesh.js
-python path.py
-bash compile.sh
-./sim normal 0 10 4 >demo.bin
-./edge expected.csv <demo.bin
-bash board.sh 3
 ```
+
+打开生成的 `studies/edge/replay.html`，依次核对 `scores.csv`、`guard_scores.csv`、`network.csv` 和本机计时 `machine.txt`。检查基准复验时，先看 ref_aligned，再看 ref_moved；前者应拦截偏装，后者保留了基准一起移动时的漏检。完整脚本包含负例验证，脚本成功只代表复现完成。
 
 ### 模型和算法边界
 
